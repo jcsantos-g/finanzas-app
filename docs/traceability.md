@@ -15,7 +15,7 @@ Estados: ⬜ pendiente · 🟨 en progreso · ✅ terminado
 | RF-05 | Movimientos recurrentes | Integrante 3 (completado con apoyo del Integrante 1) | `src/features/recurring`, `0004_resolver_movimiento_recurrente.sql` | ✅ T-08 a T-12 y T-17 probados en web y en Android |
 | RF-06 | Dinero disponible | Integrante 1 | `src/features/balance`, `0003_dinero_disponible.sql` | ✅ probado por el Integrante 1 (T-16) |
 | RF-07 | Presupuestos | Integrante 3 | `src/features/budgets` | ⬜ |
-| RF-08 | Reportes básicos | Integrante 4 | `src/features/reports` | ✅ Implementado; validado con 10 pruebas unitarias y comprobación satisfactoria en navegador. T-14 en Android/emulador pendiente |
+| RF-08 | Reportes básicos | Integrante 4 | `src/features/reports` | ✅ Implementado; validado con 10 pruebas unitarias, navegador y T-14 en Android (cambio de mes y resultados). No se comprobaron tema ni visualización/desplazamiento completos |
 | RF-09 | Escaneo de tickets con IA (adicional) | Equipo | por definir | ⬜ |
 
 | Regla | Cómo se garantiza | Estado |

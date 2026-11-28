@@ -51,7 +51,7 @@ Ejecutar en un dispositivo real o emulador. Marcar con la fecha y el nombre de q
 | T-11 | Doble confirmación | Tocar "confirmar" dos veces seguidas | Solo existe una transacción | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
 | T-12 | Fin de mes | Recurrente mensual el día 31 | En meses cortos cae en el último día | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
 | T-13 | Presupuesto | Gastar sobre un presupuesto por categoría | Muestra usado, restante y excedido | ⬜ | |
-| T-14 | Reportes | Cambiar de mes | Totales y gráfico corresponden al mes | ⬜ | Integrante 4 (navegador) / 2026-11-28; falta Android o emulador |
+| T-14 | Reportes | Cambiar de mes | Totales y gráfico corresponden al mes | ✅ | Integrante 4 (Android) / 2026-11-28; alcance verificado y limitaciones abajo |
 | T-15 | **Aislamiento (RLS)** | Con la cuenta A crear datos; entrar con la cuenta B | B no ve nada de A | ✅ | Juan Carlos Santos / 2026-11-25 |
 | T-16 | Dinero disponible | Registrar un ingreso y un gasto; volver al Dashboard | Muestra ingresos menos gastos; los recurrentes pendientes no cuentan | ✅ | Juan Carlos Santos / 2026-11-25 |
 | T-17 | Ingreso recurrente | Programar y confirmar un ingreso recurrente vencido | Se crea un ingreso real y aumenta el dinero disponible | ✅ | «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
@@ -63,9 +63,20 @@ El 2026-11-28, el Integrante 4 comprobó en navegador:
 - Presentación de ingresos, gastos e importes.
 - Actualización del reporte al cambiar de mes.
 - Estado vacío en un mes sin movimientos.
-- Apariencia en temas claro y oscuro.
 
-La validación web fue satisfactoria, pero no completa T-14 según el procedimiento de pruebas funcionales: falta ejecutar y registrar el caso en Android o emulador.
+La validación web fue satisfactoria, pero por sí sola no completaba T-14 según el procedimiento de pruebas funcionales.
+
+### Reportes: validación en Android
+
+El 2026-11-28, el Integrante 4 verificó en un dispositivo Android:
+
+- Acceso a la pantalla de Reportes: satisfactorio.
+- Visualización del balance mensual, ingresos y gastos: satisfactoria.
+- Visualización de ingresos y gastos por categoría: satisfactoria.
+- Cambio al mes anterior y al año anterior: los datos se actualizaron correctamente.
+- Selección de un mes sin movimientos: los totales aparecieron en cero.
+
+T-14 queda completado para el cambio de mes y la verificación de los resultados indicados. No se comprobó el tema claro/oscuro ni la visualización y el desplazamiento completos de la pantalla.
 
 ### Movimientos recurrentes
 
