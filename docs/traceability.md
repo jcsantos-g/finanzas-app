@@ -14,7 +14,7 @@ Estados: ⬜ pendiente · 🟨 en progreso · ✅ terminado
 | — | Componentes compartidos y categorías (base para RF-02/03/05/07) | Integrante 1 | `src/components/ui`, `src/features/categories` | ✅ (ver `docs/components.md`) |
 | RF-05 | Movimientos recurrentes | Integrante 3 (completado con apoyo del Integrante 1) | `src/features/recurring`, `0004_resolver_movimiento_recurrente.sql` | ✅ T-08 a T-12 y T-17 probados en web y en Android |
 | RF-06 | Dinero disponible | Integrante 1 | `src/features/balance`, `0003_dinero_disponible.sql` | ✅ probado por el Integrante 1 (T-16) |
-| RF-07 | Presupuestos | Integrante 3 (base) y completado por el Integrante 1 | `src/features/budgets` | 🟨 implementado y probado en web; falta probar en teléfono y aplicar `0005` |
+| RF-07 | Presupuestos | Integrante 3 (base) y completado por el Integrante 1 | `src/features/budgets` | 🟨 implementado y probado en web; falta probar en teléfono |
 | RF-08 | Reportes básicos | Integrante 4 (historial completado por el Integrante 1) | `src/features/reports` | 🟨 totales, categorías, gráfico e historial implementados y probados en web; falta probar la versión completa en teléfono |
 | RF-09 | Escaneo de tickets con IA (adicional) | Equipo | por definir | ⬜ |
 

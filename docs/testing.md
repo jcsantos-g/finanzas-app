@@ -122,6 +122,8 @@ El 2026-11-29 Claude Code probó en la **versión web**, contra Supabase **sin l
 - Cambiar de mes cierra el formulario; un mes sin presupuestos muestra el estado vacío.
 - Eliminar: cancelar conserva el presupuesto y confirmar lo borra.
 
+Después de que el Integrante 1 aplicara `0005` (2026-11-29), se volvió a probar en web: crear uno por categoría, cambiarle categoría y límite, crear el general y eliminar ambos. Todo funcionó. No se comprobó que la base rechace una categoría no permitida.
+
 No se provocaron errores de Supabase ni el mensaje de presupuesto duplicado. **Falta probar en un teléfono o emulador.**
 
 ## Registro de errores
