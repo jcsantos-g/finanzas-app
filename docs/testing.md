@@ -9,7 +9,7 @@ npm test          # pruebas unitarias (Jest)
 npm run check     # tipos + linter + pruebas
 ```
 
-Hoy cubren `src/lib/dates.ts` (fechas recurrentes, fin de mes, años bisiestos), `src/lib/validators.ts` y otros módulos.
+Hoy cubren las fechas y validaciones de `src/lib`, la lectura de errores, el catálogo de íconos, los cálculos de presupuestos, la recuperación de contraseña y los mensajes de acceso, y los servicios de movimientos, recurrentes y reportes.
 Regla: toda función nueva de cálculo en `lib/` o en un servicio debe llevar su prueba en `__tests__/`.
 
 ### Reportes: pruebas unitarias
@@ -52,13 +52,15 @@ Ejecutar en un dispositivo real o emulador. Marcar con la fecha y el nombre de q
 | T-12 | Fin de mes | Recurrente mensual el día 31 | En meses cortos cae en el último día | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
 | T-13 | Presupuesto | Gastar sobre un presupuesto por categoría | Muestra usado, restante y excedido | 🟨 pasa en web; falta teléfono | Claude Code (web) / 2026-11-29 |
 | T-14 | Reportes | Cambiar de mes | Totales, gráfico e historial corresponden al mes | 🟨 pasa en web; falta probar el historial en teléfono | Integrante 4 (Android, sin historial) / 2026-11-28; Claude Code (web) / 2026-11-29 |
-| T-15 | **Aislamiento (RLS)** | Con la cuenta A crear datos; entrar con la cuenta B | B no ve nada de A | ✅ | Juan Carlos Santos / 2026-11-25 |
+| T-15 | **Aislamiento (RLS)** | Con la cuenta A crear categorías, movimientos, recurrentes y presupuestos; entrar con la cuenta B | B no ve nada de A | 🟨 probado con categorías; falta repetir con el resto | Juan Carlos Santos / 2026-11-25 (categorías) |
 | T-16 | Dinero disponible | Registrar un ingreso y un gasto; volver al Dashboard | Muestra ingresos menos gastos; los recurrentes pendientes no cuentan | ✅ | Juan Carlos Santos / 2026-11-25 |
 | T-17 | Ingreso recurrente | Programar y confirmar un ingreso recurrente vencido | Se crea un ingreso real y aumenta el dinero disponible | ✅ | «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
 | T-18 | Crear ingreso | Registrar ingreso válido | Aparece en la lista y aumenta el dinero disponible | ✅ | Integrante 2 / 2026-11-28 (Android) |
 | T-19 | Fecha futura | Intentar registrar y editar un ingreso y un gasto con fecha posterior a hoy | No permite guardar y muestra un mensaje indicando que la fecha no puede ser futura | ✅ | Integrante 2 / 2026-11-28 (Android) |
 | T-20 | Editar / eliminar recurrente confirmado | Confirmar una ocurrencia recurrente; editar y después eliminar el movimiento confirmado | Permite editar y eliminar el movimiento real; conserva la programación y no altera el tipo ni el vínculo recurrente al editar | ✅ | Integrante 2 / 2026-11-28 (Android) |
 | T-21 | Recuperar contraseña | Pedir el correo, abrir el enlace en el teléfono y guardar una contraseña nueva; abrir el mismo enlace otra vez | La app abre la pantalla, permite entrar con la contraseña nueva y avisa que el enlace usado ya no sirve | 🟨 el cambio funciona en web; falta teléfono | Juan Carlos Santos (web) / 2026-11-29 |
+| T-22 | Borrar programación confirmada | Confirmar una ocurrencia, eliminar la programación y luego editar y eliminar el movimiento conservado | La programación se borra; el movimiento se conserva y se puede editar y eliminar | ⬜ requiere `0006` | |
+| T-23 | Pendientes en presupuestos y reportes | Dejar un gasto recurrente pendiente y revisar presupuestos y reportes del mes | No cambia lo usado ni los totales hasta confirmarlo | ⬜ | |
 
 ### Reportes: comprobaciones visuales en navegador
 
@@ -135,8 +137,59 @@ El 2026-11-29 Claude Code probó en web, con direcciones ficticias y **sin corre
 
 El 2026-11-29 Juan Carlos Santos probó en web con un correo real: llegó el enlace, definió la contraseña nueva y funcionó; con una contraseña equivocada no pudo entrar. En el primer intento apareció el aviso de enlace vencido y en el segundo funcionó; no se confirmó la causa. No consta que volviera a abrir el enlace ya usado. **Falta probar en un teléfono que el enlace abra la app.** En la web no se muestran las alertas de acceso; no se corrige porque el objetivo es la app móvil.
 
+## Datos de ejemplo para validar reportes
+
+Con una **cuenta nueva** (así los totales no se mezclan con otros datos), registrar a mano estos movimientos. «Mes actual» y «mes anterior» se entienden respecto del día de la prueba; en el mes actual no usar fechas posteriores a hoy.
+
+| # | Tipo | Categoría | Monto | Mes |
+|---|---|---|---|---|
+| 1 | Ingreso | Salario | 1000.00 | actual |
+| 2 | Ingreso | Regalos | 200.50 | actual |
+| 3 | Gasto | Alimentación | 150.25 | actual |
+| 4 | Gasto | Alimentación | 49.75 | actual |
+| 5 | Gasto | Transporte | 80.10 | actual |
+| 6 | Gasto | Vivienda | 300.00 | anterior |
+
+Resultado esperado:
+
+| Dónde | Ingresos | Gastos | Balance | Detalle |
+|---|---|---|---|---|
+| Reporte del mes actual | 1,200.50 | 280.10 | 920.40 | Alimentación 200.00, Transporte 80.10; 5 movimientos en el historial |
+| Reporte del mes anterior | 0.00 | 300.00 | -300.00 | Vivienda 300.00; 1 movimiento en el historial |
+| Dinero disponible | | | 620.40 | |
+
+Para T-13: un presupuesto general de 500.00 en el mes actual debe mostrar 280.10 usado y 219.90 restante; uno de Alimentación de 180.00 debe mostrar 200.00 usado y 20.00 excedido.
+
+## Comprobar en la base las categorías de presupuestos (`0005`)
+
+En el SQL Editor de Supabase. La consulta intenta crear un presupuesto con una categoría de ingresos; `rollback` evita guardar nada.
+
+```sql
+begin;
+insert into public.presupuestos (usuario_id, categoria_id, monto_limite, mes)
+select usuario_id, id, 1, date '2000-01-01' from public.categorias where tipo = 'ingreso' limit 1;
+rollback;
+```
+
+Resultado esperado: un error que nombra `presupuestos_categoria_de_gasto_fkey`. Si termina sin error, la regla no se está aplicando.
+
 ## Registro de errores
+
+Errores anotados durante el desarrollo. «Corregido» no implica que ya se haya probado en teléfono: eso consta en los casos de arriba.
 
 | # | Descripción | Módulo | Encontrado por | Estado |
 |---|---|---|---|---|
-| | | | | |
+| E-01 | La app mostraba "Unmatched Route" al arrancar | Base | Prueba en teléfono | Corregido |
+| E-02 | El catálogo de componentes tenía botones sin respuesta y una carga permanente | Componentes | Prueba en teléfono | Corregido |
+| E-03 | TypeScript rechazaba guardar datos porque los tipos de las filas se resolvían como `never` | Tipos | Integrante 2 | Corregido |
+| E-04 | Recurrentes solo admitía gastos y ocultaba los errores de Supabase | Recurrentes | Revisión del Integrante 1 | Corregido |
+| E-05 | No se podían editar ni eliminar movimientos recurrentes confirmados | Movimientos | Revisión del Integrante 1 | Corregido |
+| E-06 | Se podían registrar movimientos reales con fecha futura | Movimientos | Revisión del Integrante 1 | Corregido |
+| E-07 | Al editar un presupuesto no se guardaba el cambio de categoría | Presupuestos | Revisión del Integrante 1 | Corregido |
+| E-08 | El nombre del mes salía como "Noviembre De 2026" | Reportes | Claude Code | Corregido |
+| E-09 | La base aceptaba presupuestos con categorías de ingreso o ajenas | Base de datos | Auditoría | Corregido con `0005`; falta comprobar el rechazo |
+| E-10 | No se podía borrar una programación con movimientos confirmados | Base de datos | Auditoría | Corregido con `0006`; falta probar (T-22) |
+| E-11 | La base permitía confirmar u omitir antes de la fecha y aceptaba fechas reales futuras | Base de datos | Auditoría | Corregido con `0006`; falta probar |
+| E-12 | Los errores de acceso se mostraban en inglés | Acceso | Auditoría | Corregido; falta probar en teléfono |
+| E-13 | La app podía quedarse cargando si fallaba la recuperación de la sesión | Acceso | Auditoría | Corregido; solo revisado en código |
+| E-14 | El enlace de recuperación llevó a `localhost` al intentar probarlo con Expo Go | Acceso | Juan Carlos Santos | Pendiente; se probará con el APK |
