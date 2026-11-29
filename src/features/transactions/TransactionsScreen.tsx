@@ -1,3 +1,4 @@
+
 import { useRouter } from 'expo-router';
 
 import {
@@ -20,8 +21,18 @@ type Props = {
 
 export function TransactionsScreen({ tipo }: Props) {
   const router = useRouter();
-  const { transactions, loading, error, reload } = useTransactions(tipo);
-  const { categories } = useCategories(tipo);
+  const {
+    transactions,
+    loading,
+    error,
+    reload,
+  } = useTransactions(tipo);
+  const {
+    categories,
+    loading: categoriesLoading,
+    error: categoriesError,
+    reload: reloadCategories,
+  } = useCategories(tipo);
 
   const categoryNames = new Map(
     categories.map((category) => [category.id, category.nombre]),
@@ -50,32 +61,57 @@ export function TransactionsScreen({ tipo }: Props) {
         <LoadingState message={`Cargando ${title.toLowerCase()}...`} />
       ) : error ? (
         <ErrorState message={error} onRetry={reload} />
-      ) : transactions.length === 0 ? (
-        <EmptyState
-          message={`Todavía no hay ${title.toLowerCase()}. Cuando registres un ${tipo}, aparecerá aquí.`}
-        />
       ) : (
-        transactions.map((transaction) => (
-          <ListItem
-            key={transaction.id}
-            title={categoryNames.get(transaction.categoria_id) ?? 'Sin categoría'}
-            subtitle={[
-              formatDate(transaction.fecha),
-              transaction.descripcion,
-              transaction.origen !== 'manual'
-                ? 'Movimiento automático'
-                : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-            rightText={formatCurrency(transaction.monto)}
-            onPress={
-              transaction.origen === 'manual'
-                ? () => openForm(transaction.id)
-                : undefined
-            }
-          />
-        ))
+        <>
+          {categoriesError ? (
+            <ErrorState
+              message={`No se pudieron cargar las categorías: ${categoriesError}`}
+              onRetry={() => void reloadCategories()}
+            />
+          ) : null}
+
+          {categoriesLoading ? (
+            <LoadingState message="Cargando categorías..." />
+          ) : null}
+
+          {transactions.length === 0 ? (
+            <EmptyState
+              message={`Todavía no hay ${title.toLowerCase()}. Cuando registres un ${tipo}, aparecerá aquí.`}
+            />
+          ) : (
+            transactions.map((transaction) => {
+              const isEditable =
+                transaction.origen === 'manual' ||
+                (transaction.origen === 'recurrente' &&
+                  transaction.movimiento_recurrente_id !== null);
+
+              return (
+                <ListItem
+                  key={transaction.id}
+                  title={
+                    categoryNames.get(transaction.categoria_id) ??
+                    (categoriesError ? 'Categoría no disponible' : 'Sin categoría')
+                  }
+                  subtitle={[
+                    formatDate(transaction.fecha),
+                    transaction.descripcion,
+                    transaction.origen !== 'manual'
+                      ? 'Movimiento automático'
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  rightText={formatCurrency(transaction.monto)}
+                  onPress={
+                    isEditable
+                      ? () => openForm(transaction.id)
+                      : undefined
+                  }
+                />
+              );
+            })
+          )}
+        </>
       )}
     </ScreenContainer>
   );

@@ -1,3 +1,4 @@
+
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 
@@ -10,6 +11,19 @@ type State = {
   loading: boolean;
   error: string | null;
 };
+
+function getErrorMessage(error: unknown): string {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof error.message === 'string'
+  ) {
+    return error.message;
+  }
+
+  return 'No se pudieron cargar los movimientos.';
+}
 
 export function useTransactions(tipo: TipoMovimiento) {
   const [state, setState] = useState<State>({
@@ -37,10 +51,7 @@ export function useTransactions(tipo: TipoMovimiento) {
       setState((current) => ({
         ...current,
         loading: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : 'No se pudieron cargar los movimientos.',
+        error: getErrorMessage(error),
       }));
     }
   }, [tipo]);

@@ -1,3 +1,4 @@
+
 import { ThemedText } from '@/components/themed-text';
 import {
   Button,
@@ -11,6 +12,7 @@ import {
   TextField,
 } from '@/components/ui';
 import { useCategories } from '@/features/categories/useCategories';
+import { todayIso } from '@/lib/dates';
 import { isPositiveAmount } from '@/lib/validators';
 import type { Movimiento, TipoMovimiento } from '@/types/database';
 
@@ -51,6 +53,7 @@ export function TransactionForm({
 
   const categoriesReady = !loading && !categoriesError;
   const isNew = form.transaction === null;
+  const futureDate = form.date > todayIso();
 
   return (
     <Card>
@@ -105,6 +108,10 @@ export function TransactionForm({
         onChange={(date) => onChange({ ...form, date })}
       />
 
+      {futureDate ? (
+        <ErrorState message="La fecha del movimiento no puede ser futura. Selecciona hoy o una fecha anterior." />
+      ) : null}
+
       <TextField
         label="Descripción (opcional)"
         value={form.description}
@@ -129,7 +136,8 @@ export function TransactionForm({
           saving ||
           loading ||
           !form.categoryId ||
-          !isPositiveAmount(form.amount)
+          !isPositiveAmount(form.amount) ||
+          futureDate
         }
       />
 

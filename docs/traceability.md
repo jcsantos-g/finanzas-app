@@ -8,8 +8,8 @@ Estados: ⬜ pendiente · 🟨 en progreso · ✅ terminado
 | Requerimiento | Descripción | Responsable | Ubicación | Estado |
 |---|---|---|---|---|
 | RF-01 | Autenticación (registro, login, logout, recuperar contraseña) | Integrante 1 | `src/features/auth`, `src/app/(auth)` | 🟨 pantallas base; falta pantalla para definir nueva contraseña |
-| RF-02 | Gestión de ingresos | Integrante 2 | `src/features/transactions` |✅  terminado |
-| RF-03 | Gestión de gastos | Integrante 2 | `src/features/transactions` | ✅ terminado |
+| RF-02 | Gestión de ingresos | Integrante 2 | `src/features/transactions` | ✅ terminado; pruebas funcionales verificadas en Android |
+| RF-03 | Gestión de gastos | Integrante 2 | `src/features/transactions` | ✅ terminado; pruebas funcionales verificadas en Android |
 | RF-04 | Dashboard (menú de tarjetas + dinero disponible; decisión del equipo) | Integrante 1 | `src/features/dashboard` | ✅ |
 | — | Componentes compartidos y categorías (base para RF-02/03/05/07) | Integrante 1 | `src/components/ui`, `src/features/categories` | ✅ (ver `docs/components.md`) |
 | RF-05 | Movimientos recurrentes | Integrante 3 (completado con apoyo del Integrante 1) | `src/features/recurring`, `0004_resolver_movimiento_recurrente.sql` | ✅ T-08 a T-12 y T-17 probados en web y en Android |
@@ -21,7 +21,7 @@ Estados: ⬜ pendiente · 🟨 en progreso · ✅ terminado
 | Regla | Cómo se garantiza | Estado |
 |---|---|---|
 | RN-01 / RN-14 Aislamiento por usuario | RLS en `supabase/migrations/0001_init.sql` | ✅ probado con 2 cuentas (T-15) |
-| RN-02 Monto > 0 | `validators.ts` + `check` SQL | ✅ |
+| RN-02 Monto > 0 | `validators.ts` + validación del servicio + check SQL | ✅ implementación y validación funcional verificadas en Android (T-05) |
 | RN-03 Estructura única de movimientos | Tabla `movimientos` con `tipo` | ✅ |
 | RN-05 / RN-11 Pendientes no afectan cálculos | Cálculos solo sobre `movimientos` | ⬜ al implementar |
 | RN-09 / RN-10 Siguiente fecha | `lib/dates.ts` + pruebas | ✅ |
