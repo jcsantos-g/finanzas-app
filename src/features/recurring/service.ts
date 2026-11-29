@@ -63,20 +63,8 @@ export async function setRecurringActive(
   if (error) throw error;
 }
 
+/** Borra la programación. Sus movimientos confirmados se conservan, sin el vínculo (0006). */
 export async function deleteRecurring(id: string, tipo: MovimientoRecurrente['tipo']): Promise<void> {
-  const { data: linkedMovements, error: movementsError } = await supabase
-    .from('movimientos')
-    .select('id')
-    .eq('movimiento_recurrente_id', id)
-    .limit(1);
-
-  if (movementsError) throw movementsError;
-  if (linkedMovements.length > 0) {
-    throw new Error(
-      'No se puede eliminar porque ya tiene movimientos confirmados. Pausa la programación para conservar el historial.',
-    );
-  }
-
   const { error } = await supabase
     .from('movimientos_recurrentes')
     .delete()

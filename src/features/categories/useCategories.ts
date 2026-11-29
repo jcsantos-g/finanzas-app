@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { getErrorMessage } from '@/lib/errors';
 import type { Categoria, TipoMovimiento } from '@/types/database';
 
 import { listCategories } from './service';
@@ -23,7 +24,7 @@ export function useCategories(tipo: TipoMovimiento) {
       setState({
         categories: [],
         loading: false,
-        error: e instanceof Error ? e.message : 'No se pudieron cargar las categorías',
+        error: getErrorMessage(e, 'No se pudieron cargar las categorías'),
       });
     }
   }, [tipo]);

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { getErrorMessage } from '@/lib/errors';
+
 import { getMonthlyReport, type MonthlyReport } from './service';
 
 type State = {
@@ -7,19 +9,6 @@ type State = {
   loading: boolean;
   error: string | null;
 };
-
-function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  if (
-    typeof error === 'object' &&
-    error !== null &&
-    'message' in error &&
-    typeof error.message === 'string'
-  ) {
-    return error.message;
-  }
-  return 'No se pudo cargar el reporte.';
-}
 
 export function useReports(year: number, month: number) {
   const [state, setState] = useState<State>({
@@ -40,7 +29,7 @@ export function useReports(year: number, month: number) {
       }
     } catch (error: unknown) {
       if (requestId === requestIdRef.current) {
-        setState({ report: null, loading: false, error: getErrorMessage(error) });
+        setState({ report: null, loading: false, error: getErrorMessage(error, 'No se pudo cargar el reporte.') });
       }
     }
   }, [year, month]);

@@ -11,42 +11,20 @@ import {
   ScreenContainer,
 } from '@/components/ui';
 import { todayIso } from '@/lib/dates';
+import { getErrorMessage } from '@/lib/errors';
 import { isPositiveAmount } from '@/lib/validators';
 
 import {
   createTransaction,
   deleteTransaction,
   getTransaction,
+  isEditableTransaction,
   updateTransaction,
 } from './service';
 import {
   TransactionForm,
   type TransactionFormState,
 } from './components/TransactionForm';
-
-function getErrorMessage(error: unknown): string {
-  if (
-    typeof error === 'object' &&
-    error !== null &&
-    'message' in error &&
-    typeof error.message === 'string'
-  ) {
-    return error.message;
-  }
-
-  return 'Ocurrió un error inesperado.';
-}
-
-function isEditableTransaction(transaction: {
-  origen: string;
-  movimiento_recurrente_id: string | null;
-}): boolean {
-  return (
-    transaction.origen === 'manual' ||
-    (transaction.origen === 'recurrente' &&
-      transaction.movimiento_recurrente_id !== null)
-  );
-}
 
 export function TransactionFormScreen() {
   const router = useRouter();

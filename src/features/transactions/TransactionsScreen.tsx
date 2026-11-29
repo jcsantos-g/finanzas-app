@@ -14,6 +14,7 @@ import type { TipoMovimiento } from '@/types/database';
 
 import { useCategories } from '../categories/useCategories';
 import { useTransactions } from './hooks/useTransactions';
+import { isEditableTransaction } from './service';
 
 type Props = {
   tipo: TipoMovimiento;
@@ -80,10 +81,7 @@ export function TransactionsScreen({ tipo }: Props) {
             />
           ) : (
             transactions.map((transaction) => {
-              const isEditable =
-                transaction.origen === 'manual' ||
-                (transaction.origen === 'recurrente' &&
-                  transaction.movimiento_recurrente_id !== null);
+              const isEditable = isEditableTransaction(transaction);
 
               return (
                 <ListItem

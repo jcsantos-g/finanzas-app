@@ -205,7 +205,7 @@ export function RecurringScreen() {
         message={
           pendingAction?.type === 'skip'
             ? `No se creará un movimiento. La siguiente fecha se calculará desde ${formatDate(pendingAction.schedule.proxima_fecha)}.`
-            : 'La programación se eliminará. No se puede eliminar si ya tiene movimientos confirmados.'
+            : 'La programación se eliminará. Los movimientos que ya confirmaste se conservan.'
         }
         confirmLabel={pendingAction?.type === 'skip' ? 'Omitir' : 'Eliminar'}
         destructive={pendingAction?.type === 'delete'}

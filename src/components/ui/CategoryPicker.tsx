@@ -24,7 +24,7 @@ export function CategoryPicker({ label = 'Categoría', categories, value, onChan
       <View style={styles.chips}>
         {categories.map((c) => {
           const active = c.id === value;
-          const color = active ? '#FFFFFF' : theme.text;
+          const color = active ? Palette.onAccent : theme.text;
           return (
             <Pressable
               key={c.id}

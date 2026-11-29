@@ -12,6 +12,7 @@ Para verlos funcionando: abre la app en modo desarrollo → Perfil → "Ver cat�
 |---|---|---|
 | `ScreenContainer` | Contenedor de pantalla (área segura, fondo del tema, padding) | `scroll?` |
 | `Button` | Botón de acción | `label`, `onPress`, `variant?: 'primary' \| 'secondary' \| 'danger'`, `loading?`, `disabled?` |
+| `OptionSelector` | Elegir una entre pocas opciones, como botones | `label`, `options: { value, label }[]`, `value`, `onChange(value)` |
 | `TextField` | Campo de texto con etiqueta y error | `label`, `value`, `onChangeText`, `error?` + props de `TextInput` |
 | `MoneyInput` | Campo de monto; entrega `number \| null` | `label?`, `value: number \| null`, `onChange`, `error?` |
 | `DatePickerField` | Fecha con flechas ‹ › y atajos Hoy / Ayer | `label?`, `value: 'YYYY-MM-DD'`, `onChange` |

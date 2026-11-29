@@ -7,6 +7,7 @@ export { CategoryIcon, Icon } from './Icon';
 export { CATEGORY_ICONS, iconNameForCategory, type CategoryIconKey, type IconName } from './iconCatalog';
 export { ListItem } from './ListItem';
 export { MoneyInput } from './MoneyInput';
+export { OptionSelector } from './OptionSelector';
 export { PlaceholderScreen } from './PlaceholderScreen';
 export { ProgressBar } from './ProgressBar';
 export { ScreenContainer } from './ScreenContainer';

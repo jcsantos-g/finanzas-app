@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button } from '@/components/ui';
+
+import { Button } from './Button';
 
 type Props<T extends string> = {
   label: string;
@@ -10,7 +11,7 @@ type Props<T extends string> = {
   onChange: (value: T) => void;
 };
 
-// TODO: mover a ui/
+/** Elige una entre pocas opciones, mostradas como botones. */
 export function OptionSelector<T extends string>({ label, options, value, onChange }: Props<T>) {
   return (
     <View style={styles.wrapper}>

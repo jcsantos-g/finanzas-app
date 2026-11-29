@@ -48,7 +48,7 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
       accessibilityRole="button"
       onPress={onPress}
       style={[styles.chip, { backgroundColor: active ? Palette.primary : theme.backgroundSelected }]}>
-      <Text style={{ color: active ? '#FFFFFF' : theme.text, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ color: active ? Palette.onAccent : theme.text, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   );
 }

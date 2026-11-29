@@ -1,6 +1,19 @@
+import type { Session } from '@supabase/supabase-js';
 import { createURL } from 'expo-linking';
 
 import { supabase } from '@/lib/supabase';
+
+export async function getCurrentSession(): Promise<Session | null> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  return data.session;
+}
+
+/** Avisa cada vez que se inicia, renueva o cierra la sesión. Devuelve cómo dejar de escuchar. */
+export function subscribeToSession(listener: (session: Session | null) => void): () => void {
+  const { data } = supabase.auth.onAuthStateChange((_event, session) => listener(session));
+  return () => data.subscription.unsubscribe();
+}
 
 export async function signUp(email: string, password: string) {
   const { error } = await supabase.auth.signUp({ email: email.trim(), password });
