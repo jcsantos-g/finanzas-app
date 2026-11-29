@@ -22,6 +22,9 @@ Objetivo del curso: evaluar la implementación de IA en el desarrollo. Cada inte
 | 2026-11-26 | 1 | Claude Code | Ajustes finales del PR #22 | Quitar la migración `0005` (repetía `0004`), recuperar comentarios y corregir la documentación | _pendiente de calificar_ | La rama traía dos migraciones que definían la misma función | _pendiente_ |
 | 2026-11-28 | 2 | ChatGPT | Módulo de ingresos y gastos | Implementar consulta, registro, edición y eliminación de movimientos manuales; integrar formularios, validaciones, categorías y protección de movimientos automáticos | pendiente de calificar | Se revisó y corrigió la implementación; npm run check pasó y se probaron las operaciones principales manualmente en Android | pendiente |
 | 2026-11-28 | 2 | ChatGPT | Correcciones del PR #25 | Trasladar la pantalla del formulario a la funcionalidad, corregir errores de Supabase, permitir editar y eliminar movimientos recurrentes confirmados, proteger sus relaciones y bloquear fechas futuras | pendiente de calificar | npm run check pasó (22 pruebas); T-05, T-19 y T-20 verificadas manualmente en Android; pendiente revisión final del PR | pendiente |
+| 2026-11-28 | 4 | GitHub Copilot | Desarrollo y validación de Reports | Implementar el servicio y hook de reportes mensuales, pantalla, gráfico de barras por categoría y pruebas unitarias | 5 | Se revisó el código generado; se ajustó el manejo de categorías no disponibles y se validaron tipos, lint, pruebas y visualización web | 6 horas |
+| 2026-11-29 | 1 | Claude Code | Integrar el PR #26 (reportes) | Resolver los conflictos con `develop`, quitar la nota de sesión y dejar RF-08 y T-14 en progreso | _pendiente de calificar_ | Falta el historial de movimientos del período | _pendiente_ |
+
 ## Lecciones aprendidas
 
 Agrega aquí patrones que funcionaron o fallaron (prompts efectivos, errores recurrentes de la IA, cosas que no conviene delegarle).

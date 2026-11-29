@@ -9,8 +9,28 @@ npm test          # pruebas unitarias (Jest)
 npm run check     # tipos + linter + pruebas
 ```
 
-Hoy cubren `src/lib/dates.ts` (fechas recurrentes, fin de mes, años bisiestos) y `src/lib/validators.ts`.
+Hoy cubren `src/lib/dates.ts` (fechas recurrentes, fin de mes, años bisiestos), `src/lib/validators.ts` y otros módulos.
 Regla: toda función nueva de cálculo en `lib/` o en un servicio debe llevar su prueba en `__tests__/`.
+
+### Reportes: pruebas unitarias
+
+`src/features/reports/__tests__/service.test.ts` cubre estos diez casos de `getMonthlyReport()`:
+
+1. Suma de ingresos con centavos.
+2. Suma de gastos con centavos.
+3. Balance de ingresos menos gastos con centavos.
+4. Agrupación por categoría y tipo de movimiento.
+5. Inclusión en totales y agrupación como “Sin categoría” cuando falta la categoría.
+6. Separación de ingresos y gastos sin categoría.
+7. Mes sin movimientos: totales en cero y lista de categorías vacía.
+8. Uso del rango real de `monthRange` para febrero bisiesto.
+9. Año o mes inválido produce `RangeError` sin invocar los servicios.
+10. Propagación de errores de `listTransactions` y `listCategories`.
+
+Resultados verificados el 2026-11-28:
+
+- `npm test -- --runInBand src/features/reports/__tests__/service.test.ts`: 1 suite y 10 pruebas aprobadas.
+- `npm run check`: 5 suites y 32 pruebas aprobadas; tipos y linter sin errores.
 
 ## Pruebas funcionales manuales
 
@@ -22,7 +42,7 @@ Ejecutar en un dispositivo real o emulador. Marcar con la fecha y el nombre de q
 | T-02 | Login incorrecto | Contraseña errónea | Mensaje de error, no entra | ✅ | Juan Carlos Santos / 2026-11-25 |
 | T-03 | Cerrar sesión | Perfil → Cerrar sesión | Vuelve al login | ✅ | Juan Carlos Santos / 2026-11-25 |
 | T-04 | Ruta protegida | Sin sesión intentar abrir la app | Solo se ven pantallas de autenticación | ✅ | Juan Carlos Santos / 2026-11-25 |
-| T-05 | Monto inválido | Intentar registrar ingresos y gastos con monto 0; comprobar que el teclado numérico no permite introducir negativos | Se bloquea el guardado de montos no positivos; el servicio también valida que el monto sea mayor que cero | ☑ | Integrante 2 / 2026-11-28 (Android) |
+| T-05 | Monto inválido | Intentar registrar ingresos y gastos con monto 0; comprobar que el teclado numérico no permite introducir negativos | Se bloquea el guardado de montos no positivos; el servicio también valida que el monto sea mayor que cero | ✅ | Integrante 2 / 2026-11-28 (Android) |
 | T-06 | Crear gasto | Registrar gasto válido | Aparece en la lista y baja el dinero disponible | ✅ | Integrante 2 / 2026-11-28 (Android) |
 | T-07 | Editar / eliminar | Modificar y borrar un movimiento | Los totales se actualizan | ✅ | Integrante 2 / 2026-11-28 (Android) |
 | T-08 | Recurrente pendiente | Programar un gasto con fecha de hoy | Aparece pendiente y NO afecta el saldo | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
@@ -31,13 +51,36 @@ Ejecutar en un dispositivo real o emulador. Marcar con la fecha y el nombre de q
 | T-11 | Doble confirmación | Tocar "confirmar" dos veces seguidas | Solo existe una transacción | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
 | T-12 | Fin de mes | Recurrente mensual el día 31 | En meses cortos cae en el último día | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
 | T-13 | Presupuesto | Gastar sobre un presupuesto por categoría | Muestra usado, restante y excedido | ⬜ | |
-| T-14 | Reportes | Cambiar de mes | Totales y gráfico corresponden al mes | ⬜ | |
-| T-15 | **Aislamiento (RLS)** | Con la cuenta A crear datos; entrar con la cuenta B | B no ve nada de A | ☑ | Juan Carlos Santos / 2026-11-25 |
-| T-16 | Dinero disponible | Registrar un ingreso y un gasto; volver al Dashboard | Muestra ingresos menos gastos; los recurrentes pendientes no cuentan | ☑ | Juan Carlos Santos / 2026-11-25 |
+| T-14 | Reportes | Cambiar de mes | Totales y gráfico corresponden al mes | 🟨 totales y cambio de mes probados; falta el historial | Integrante 4 (Android) / 2026-11-28; alcance y limitaciones abajo |
+| T-15 | **Aislamiento (RLS)** | Con la cuenta A crear datos; entrar con la cuenta B | B no ve nada de A | ✅ | Juan Carlos Santos / 2026-11-25 |
+| T-16 | Dinero disponible | Registrar un ingreso y un gasto; volver al Dashboard | Muestra ingresos menos gastos; los recurrentes pendientes no cuentan | ✅ | Juan Carlos Santos / 2026-11-25 |
 | T-17 | Ingreso recurrente | Programar y confirmar un ingreso recurrente vencido | Se crea un ingreso real y aumenta el dinero disponible | ✅ | «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
 | T-18 | Crear ingreso | Registrar ingreso válido | Aparece en la lista y aumenta el dinero disponible | ✅ | Integrante 2 / 2026-11-28 (Android) |
-| T-19 | Fecha futura | Intentar registrar y editar un ingreso y un gasto con fecha posterior a hoy | No permite guardar y muestra un mensaje indicando que la fecha no puede ser futura | ☑ | Integrante 2 / 2026-11-28 (Android) |
-| T-20 | Editar / eliminar recurrente confirmado | Confirmar una ocurrencia recurrente; editar y después eliminar el movimiento confirmado | Permite editar y eliminar el movimiento real; conserva la programación y no altera el tipo ni el vínculo recurrente al editar | ☑ | Integrante 2 / 2026-11-28 (Android) |
+| T-19 | Fecha futura | Intentar registrar y editar un ingreso y un gasto con fecha posterior a hoy | No permite guardar y muestra un mensaje indicando que la fecha no puede ser futura | ✅ | Integrante 2 / 2026-11-28 (Android) |
+| T-20 | Editar / eliminar recurrente confirmado | Confirmar una ocurrencia recurrente; editar y después eliminar el movimiento confirmado | Permite editar y eliminar el movimiento real; conserva la programación y no altera el tipo ni el vínculo recurrente al editar | ✅ | Integrante 2 / 2026-11-28 (Android) |
+
+### Reportes: comprobaciones visuales en navegador
+
+El 2026-11-28, el Integrante 4 comprobó en navegador:
+
+- Presentación de ingresos, gastos e importes.
+- Actualización del reporte al cambiar de mes.
+- Estado vacío en un mes sin movimientos.
+
+La validación web fue satisfactoria, pero por sí sola no completaba T-14 según el procedimiento de pruebas funcionales.
+
+### Reportes: validación en Android
+
+El 2026-11-28, el Integrante 4 verificó en un dispositivo Android:
+
+- Acceso a la pantalla de Reportes: satisfactorio.
+- Visualización del balance mensual, ingresos y gastos: satisfactoria.
+- Visualización de ingresos y gastos por categoría: satisfactoria.
+- Cambio al mes anterior y al año anterior: los datos se actualizaron correctamente.
+- Selección de un mes sin movimientos: los totales aparecieron en cero.
+
+El cambio de mes y los resultados indicados se verificaron. T-14 sigue en progreso: RF-08 también pide el historial de movimientos del período, que falta implementar. No se comprobó el tema claro/oscuro ni la visualización y el desplazamiento completos de la pantalla.
+
 ### Movimientos recurrentes
 
 El 2026-11-25 se probó la **versión web** contra Supabase, con `0004_resolver_movimiento_recurrente.sql` aplicada:
