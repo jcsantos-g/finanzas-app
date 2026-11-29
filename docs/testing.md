@@ -58,7 +58,7 @@ Ejecutar en un dispositivo real o emulador. Marcar con la fecha y el nombre de q
 | T-18 | Crear ingreso | Registrar ingreso válido | Aparece en la lista y aumenta el dinero disponible | ✅ | Integrante 2 / 2026-11-28 (Android) |
 | T-19 | Fecha futura | Intentar registrar y editar un ingreso y un gasto con fecha posterior a hoy | No permite guardar y muestra un mensaje indicando que la fecha no puede ser futura | ✅ | Integrante 2 / 2026-11-28 (Android) |
 | T-20 | Editar / eliminar recurrente confirmado | Confirmar una ocurrencia recurrente; editar y después eliminar el movimiento confirmado | Permite editar y eliminar el movimiento real; conserva la programación y no altera el tipo ni el vínculo recurrente al editar | ✅ | Integrante 2 / 2026-11-28 (Android) |
-| T-21 | Recuperar contraseña | Pedir el correo, abrir el enlace en el teléfono y guardar una contraseña nueva; abrir el mismo enlace otra vez | La app abre la pantalla, permite entrar con la contraseña nueva y avisa que el enlace usado ya no sirve | ⬜ | |
+| T-21 | Recuperar contraseña | Pedir el correo, abrir el enlace en el teléfono y guardar una contraseña nueva; abrir el mismo enlace otra vez | La app abre la pantalla, permite entrar con la contraseña nueva y avisa que el enlace usado ya no sirve | 🟨 el cambio funciona en web; falta teléfono | Juan Carlos Santos (web) / 2026-11-29 |
 
 ### Reportes: comprobaciones visuales en navegador
 
@@ -131,7 +131,7 @@ No se provocaron errores de Supabase ni el mensaje de presupuesto duplicado. **F
 
 El 2026-11-29 Claude Code probó en web, con direcciones ficticias y **sin correos ni cambios de contraseña**: enlace vencido, pantalla sin enlace, enlace que no es de recuperación y tokens falsos de recuperación. Cada caso mostró su mensaje y la sesión abierta se conservó. Las pruebas unitarias cubren la lectura del enlace.
 
-**No se ha probado el recorrido completo** (T-21): correo real, apertura de la app, formulario y guardado.
+El 2026-11-29 Juan Carlos Santos probó en web con un correo real: llegó el enlace, definió la contraseña nueva y funcionó; con una contraseña equivocada no pudo entrar. En el primer intento apareció el aviso de enlace vencido y en el segundo funcionó; no se confirmó la causa. No consta que volviera a abrir el enlace ya usado. **Falta probar en un teléfono que el enlace abra la app.** En la web no se muestran las alertas de acceso; no se corrige porque el objetivo es la app móvil.
 
 ## Registro de errores
 
