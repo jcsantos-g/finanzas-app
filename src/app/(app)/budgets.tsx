@@ -1,5 +1,6 @@
-import { BudgetsScreen } from '@/features/budgets/BudgetsScreen';
+import { PlaceholderScreen } from '@/components/ui';
 
+// Integrante 3: reemplazar por la pantalla de features/budgets
 export default function BudgetsRoute() {
-  return <BudgetsScreen />;
+  return <PlaceholderScreen title="Presupuestos" owner="Integrante 3" />;
 }
