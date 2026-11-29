@@ -1,14 +1,27 @@
 
+import { todayIso } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
+import { isPositiveAmount } from '@/lib/validators';
 import type { Movimiento, TipoMovimiento } from '@/types/database';
 
 export type TransactionInput = {
   tipo: TipoMovimiento;
   categoria_id: string;
   monto: number;
+  /** Fecha del movimiento en formato YYYY-MM-DD. */
   fecha: string;
   descripcion?: string | null;
 };
+
+function validateTransactionInput(input: TransactionInput): void {
+  if (!isPositiveAmount(input.monto)) {
+    throw new Error('El monto debe ser mayor que cero.');
+  }
+
+  if (input.fecha > todayIso()) {
+    throw new Error('La fecha del movimiento no puede ser futura.');
+  }
+}
 
 /** Obtiene los movimientos del usuario, ordenados por fecha. */
 export async function listTransactions(params: {
@@ -49,10 +62,14 @@ export async function getTransaction(id: string): Promise<Movimiento> {
 export async function createTransaction(
   input: TransactionInput,
 ): Promise<Movimiento> {
+  validateTransactionInput(input);
+
   const { data: authData, error: authError } = await supabase.auth.getUser();
 
   if (authError) throw authError;
-  if (!authData.user) throw new Error('Debes iniciar sesión para registrar movimientos.');
+  if (!authData.user) {
+    throw new Error('Debes iniciar sesión para registrar movimientos.');
+  }
 
   const { data, error } = await supabase
     .from('movimientos')
@@ -73,19 +90,49 @@ export async function createTransaction(
   return data;
 }
 
-/** Actualiza un movimiento existente. */
+/**
+ * Permite modificar movimientos manuales y recurrentes confirmados.
+ * Los movimientos de IA y los recurrentes sin vínculo permanecen protegidos.
+ */
+async function getEditableTransaction(id: string): Promise<Movimiento> {
+  const transaction = await getTransaction(id);
+
+  const isManual = transaction.origen === 'manual';
+  const isConfirmedRecurring =
+    transaction.origen === 'recurrente' &&
+    transaction.movimiento_recurrente_id !== null;
+
+  if (!isManual && !isConfirmedRecurring) {
+    throw new Error(
+      'Este movimiento no puede modificarse desde este módulo.',
+    );
+  }
+
+  return transaction;
+}
+
+/** Actualiza un movimiento sin alterar su tipo ni su relación de origen. */
 export async function updateTransaction(
   id: string,
   input: TransactionInput,
 ): Promise<Movimiento> {
+  validateTransactionInput(input);
+
+  const transaction = await getEditableTransaction(id);
+
+  if (input.tipo !== transaction.tipo) {
+    throw new Error('No se puede cambiar el tipo de un movimiento existente.');
+  }
+
   const { data, error } = await supabase
     .from('movimientos')
     .update({
-      tipo: input.tipo,
       categoria_id: input.categoria_id,
       monto: input.monto,
       fecha: input.fecha,
-      descripcion: input.descripcion?.trim() || null,
+      ...(input.descripcion !== undefined
+        ? { descripcion: input.descripcion?.trim() || null }
+        : {}),
     })
     .eq('id', id)
     .select('*')
@@ -96,12 +143,21 @@ export async function updateTransaction(
   return data;
 }
 
-/** Elimina un movimiento. */
+/** Elimina un movimiento manual o recurrente confirmado. */
 export async function deleteTransaction(id: string): Promise<void> {
-  const { error } = await supabase
+  await getEditableTransaction(id);
+
+  const { data, error } = await supabase
     .from('movimientos')
     .delete()
-    .eq('id', id);
+    .eq('id', id)
+    .select('id');
 
   if (error) throw error;
+
+  if (!data || data.length === 0) {
+    throw new Error(
+      'No se encontró el movimiento o no tienes permiso para eliminarlo.',
+    );
+  }
 }

@@ -42,19 +42,22 @@ Ejecutar en un dispositivo real o emulador. Marcar con la fecha y el nombre de q
 | T-02 | Login incorrecto | Contraseña errónea | Mensaje de error, no entra | ✅ | Juan Carlos Santos / 2026-11-25 |
 | T-03 | Cerrar sesión | Perfil → Cerrar sesión | Vuelve al login | ✅ | Juan Carlos Santos / 2026-11-25 |
 | T-04 | Ruta protegida | Sin sesión intentar abrir la app | Solo se ven pantallas de autenticación | ✅ | Juan Carlos Santos / 2026-11-25 |
-| T-05 | Monto inválido | Registrar gasto con monto 0 o negativo | Se rechaza con mensaje | ⬜ | |
-| T-06 | Crear gasto | Registrar gasto válido | Aparece en la lista y baja el dinero disponible | ⬜ | |
-| T-07 | Editar / eliminar | Modificar y borrar un movimiento | Los totales se actualizan | ⬜ | |
+| T-05 | Monto inválido | Intentar registrar ingresos y gastos con monto 0; comprobar que el teclado numérico no permite introducir negativos | Se bloquea el guardado de montos no positivos; el servicio también valida que el monto sea mayor que cero | ✅ | Integrante 2 / 2026-11-28 (Android) |
+| T-06 | Crear gasto | Registrar gasto válido | Aparece en la lista y baja el dinero disponible | ✅ | Integrante 2 / 2026-11-28 (Android) |
+| T-07 | Editar / eliminar | Modificar y borrar un movimiento | Los totales se actualizan | ✅ | Integrante 2 / 2026-11-28 (Android) |
 | T-08 | Recurrente pendiente | Programar un gasto con fecha de hoy | Aparece pendiente y NO afecta el saldo | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
 | T-09 | Confirmar recurrente | Confirmar con otro monto | Se crea el movimiento real y avanza la fecha | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
 | T-10 | Omitir recurrente | Omitir una ocurrencia | No se crea movimiento; avanza la fecha | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
 | T-11 | Doble confirmación | Tocar "confirmar" dos veces seguidas | Solo existe una transacción | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
 | T-12 | Fin de mes | Recurrente mensual el día 31 | En meses cortos cae en el último día | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
 | T-13 | Presupuesto | Gastar sobre un presupuesto por categoría | Muestra usado, restante y excedido | ⬜ | |
-| T-14 | Reportes | Cambiar de mes | Totales y gráfico corresponden al mes | ✅ | Integrante 4 (Android) / 2026-11-28; alcance verificado y limitaciones abajo |
+| T-14 | Reportes | Cambiar de mes | Totales y gráfico corresponden al mes | 🟨 totales y cambio de mes probados; falta el historial | Integrante 4 (Android) / 2026-11-28; alcance y limitaciones abajo |
 | T-15 | **Aislamiento (RLS)** | Con la cuenta A crear datos; entrar con la cuenta B | B no ve nada de A | ✅ | Juan Carlos Santos / 2026-11-25 |
 | T-16 | Dinero disponible | Registrar un ingreso y un gasto; volver al Dashboard | Muestra ingresos menos gastos; los recurrentes pendientes no cuentan | ✅ | Juan Carlos Santos / 2026-11-25 |
 | T-17 | Ingreso recurrente | Programar y confirmar un ingreso recurrente vencido | Se crea un ingreso real y aumenta el dinero disponible | ✅ | «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
+| T-18 | Crear ingreso | Registrar ingreso válido | Aparece en la lista y aumenta el dinero disponible | ✅ | Integrante 2 / 2026-11-28 (Android) |
+| T-19 | Fecha futura | Intentar registrar y editar un ingreso y un gasto con fecha posterior a hoy | No permite guardar y muestra un mensaje indicando que la fecha no puede ser futura | ✅ | Integrante 2 / 2026-11-28 (Android) |
+| T-20 | Editar / eliminar recurrente confirmado | Confirmar una ocurrencia recurrente; editar y después eliminar el movimiento confirmado | Permite editar y eliminar el movimiento real; conserva la programación y no altera el tipo ni el vínculo recurrente al editar | ✅ | Integrante 2 / 2026-11-28 (Android) |
 
 ### Reportes: comprobaciones visuales en navegador
 
@@ -76,7 +79,7 @@ El 2026-11-28, el Integrante 4 verificó en un dispositivo Android:
 - Cambio al mes anterior y al año anterior: los datos se actualizaron correctamente.
 - Selección de un mes sin movimientos: los totales aparecieron en cero.
 
-T-14 queda completado para el cambio de mes y la verificación de los resultados indicados. No se comprobó el tema claro/oscuro ni la visualización y el desplazamiento completos de la pantalla.
+El cambio de mes y los resultados indicados se verificaron. T-14 sigue en progreso: RF-08 también pide el historial de movimientos del período, que falta implementar. No se comprobó el tema claro/oscuro ni la visualización y el desplazamiento completos de la pantalla.
 
 ### Movimientos recurrentes
 
