@@ -28,6 +28,7 @@ Objetivo del curso: evaluar la implementación de IA en el desarrollo. Cada inte
 | 2026-11-28 | 3 | Copilot | Módulo de presupuestos | Implementar presupuestos generales y por categoría por mes, cálculos de gastos reales, navegación mensual y operaciones de crear, editar y eliminar | pendiente de calificar | Pendiente de pruebas automáticas y funcionales en dispositivo | pendiente |
 | 2026-11-29 | 1 | Claude Code | Completar presupuestos (RF-07) | Revisar la base entregada, corregir fallos, dividir la pantalla, preparar la migración 0005 y probar en web | _pendiente de calificar_ | No se guardaba el cambio de categoría; se ocultaban errores de Supabase; riesgo de datos de otro mes, de "excedido $0.00" por decimales y de guardar un monto distinto al visible. Falta probar en teléfono | _pendiente_ |
 | 2026-11-29 | 1 | Claude Code | Recuperación de contraseña (RF-01) | Crear la pantalla para definir la contraseña nueva desde el enlace del correo, con aviso de enlace vencido | _pendiente de calificar_ | El Integrante 1 probó en web el cambio con un correo real; falta probar en teléfono | _pendiente_ |
+| 2026-11-29 | 1 | Claude Code | Auditoría y correcciones de base de datos | Actualizar la auditoría y corregir el borrado de programaciones, las fechas al confirmar, los tipos y los pasos de instalación | _pendiente de calificar_ | Falta aplicar y probar la migración 0006 en Supabase | _pendiente_ |
 
 ## Lecciones aprendidas
 

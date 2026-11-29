@@ -1,6 +1,6 @@
 # Base de datos
 
-El esquema completo está en [`supabase/migrations/0001_init.sql`](../supabase/migrations/0001_init.sql). Todo está en **español** (tablas, columnas y valores) y el propio script explica cada elemento con comentarios, además de dejar una descripción guardada en la base (`COMMENT ON`) que se ve en el panel de Supabase.
+El esquema base está en [`supabase/migrations/0001_init.sql`](../supabase/migrations/0001_init.sql) y las migraciones siguientes lo completan. Todo está en **español** (tablas, columnas y valores) y el propio script explica cada elemento con comentarios, además de dejar una descripción guardada en la base (`COMMENT ON`) que se ve en el panel de Supabase.
 Este documento resume **qué hace y por qué**, para poder defenderlo en la presentación.
 
 ## Estado
@@ -12,18 +12,19 @@ La base del equipo ya está creada en Supabase (la configuró el Integrante 1, q
 | Archivo | Qué hace |
 |---|---|
 | `0001_init.sql` | Crea todo el esquema. Ejecutar una sola vez en un proyecto vacío |
-| `0003_dinero_disponible.sql` | Crea la función `dinero_disponible()` (RF-06). Ejecutar después de `0001` |
 | `0002_iconos_a_claves.sql` | **Solo si ya ejecutaste un `0001` antiguo** con emojis: los convierte en claves. Es seguro ejecutarlo de todos modos |
+| `0003_dinero_disponible.sql` | Crea la función `dinero_disponible()` (RF-06). Ejecutar después de `0001` |
 | `0004_resolver_movimiento_recurrente.sql` | Crea la función transaccional para confirmar u omitir ingresos y gastos recurrentes (RF-05). Ejecutar después de `0001` |
 | `0005_presupuestos_categoria_de_gasto.sql` | Exige que la categoría de un presupuesto sea de gasto y del mismo usuario. Ejecutar después de `0001`. Aplicada en la base compartida el 2026-11-29 |
+| `0006_recurrentes_borrado_y_fechas.sql` | Permite borrar una programación conservando sus movimientos y valida las fechas al confirmar u omitir. Ejecutar después de `0004`. **Pendiente de aplicar en la base compartida** |
 
 ## Cómo aplicarlo
 
 1. Crea un proyecto en [supabase.com](https://supabase.com).
-2. Abre **SQL Editor** → *New query*, pega el contenido de `0001_init.sql` y ejecútalo (*Run*).
+2. Abre **SQL Editor** → *New query* y ejecuta (*Run*) cada archivo por separado, en este orden: `0001`, `0003`, `0004`, `0005` y `0006`. `0002` no hace falta en una base nueva.
 3. Copia la URL y la *anon key* (Project Settings → API) a tu archivo `.env`.
 4. Verifica en **Table Editor** que existen las cuatro tablas y que cada una muestra su descripción.
-5. Si el script falla a la mitad, usa el bloque **REINICIO** del final del archivo y vuelve a ejecutarlo.
+5. Si `0001` falla a la mitad, usa el bloque **REINICIO** del final del archivo y vuelve a ejecutarlo.
 
 Cuando cambie el esquema, se pueden regenerar los tipos de TypeScript:
 
@@ -109,7 +110,7 @@ erDiagram
 | `check (monto > 0)` | RN-02 también se exige en la base, no solo en el formulario |
 | Llave foránea compuesta `(categoria_id, usuario_id, tipo)` | Impide usar la categoría de otro usuario o poner un gasto en una categoría de ingresos |
 | Índice único `(movimiento_recurrente_id, fecha_programada)` | Evita duplicar la misma ocurrencia aunque el usuario toque "confirmar" dos veces |
-| `check (origen <> 'recurrente' or ...)` | Un movimiento de origen recurrente siempre dice de qué programación viene |
+| `check (origen <> 'recurrente' or fecha_programada is not null)` (`0006`) | Un movimiento recurrente conserva su fecha programada. El vínculo queda vacío si se borra la programación |
 | Presupuesto: `mes` siempre día 1 + dos índices únicos | Un presupuesto general y uno por categoría por mes; `NULL` no se compara bien en `unique`, por eso son dos índices parciales |
 | `numeric(12,2)` y no `float` | Los `float` acumulan errores de redondeo con dinero |
 | Movimientos sin `on delete cascade` hacia categorías | No se puede borrar una categoría que ya tiene movimientos. Al borrar un usuario se elimina todo en cascada |
@@ -118,5 +119,5 @@ erDiagram
 ## Pendiente (a coordinar con el Integrante 1)
 
 - `0004_resolver_movimiento_recurrente.sql` ya está aplicada en la base compartida (2026-11-25); confirmar y omitir funcionan en la versión web y en Android.
-- No se puede borrar una programación con movimientos confirmados: `on delete set null` choca con el `check` que exige el vínculo cuando `origen = 'recurrente'` (según el SQL de `0001`; sin probar en la base). La app lo impide y sugiere pausarla.
 - `0005_presupuestos_categoria_de_gasto.sql`: el Integrante 1 la aplicó en la base compartida el 2026-11-29 y en web se siguen pudiendo crear, editar y eliminar presupuestos. Falta comprobar en la base que rechaza una categoría de ingresos o de otro usuario.
+- `0006_recurrentes_borrado_y_fechas.sql`: falta aplicarla y probarla. La app necesita esta migración para borrar programaciones con movimientos confirmados. Con ella, la base acepta como fecha de "hoy" la más adelantada del mundo (UTC+14), porque no conoce la zona horaria del teléfono; la app sigue usando la del teléfono.

@@ -17,6 +17,7 @@ import {
   createTransaction,
   deleteTransaction,
   getTransaction,
+  isEditableTransaction,
   updateTransaction,
 } from './service';
 import {
@@ -35,17 +36,6 @@ function getErrorMessage(error: unknown): string {
   }
 
   return 'Ocurrió un error inesperado.';
-}
-
-function isEditableTransaction(transaction: {
-  origen: string;
-  movimiento_recurrente_id: string | null;
-}): boolean {
-  return (
-    transaction.origen === 'manual' ||
-    (transaction.origen === 'recurrente' &&
-      transaction.movimiento_recurrente_id !== null)
-  );
 }
 
 export function TransactionFormScreen() {

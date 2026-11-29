@@ -16,7 +16,7 @@ Desde la terminal de Expo puedes abrir la app en un emulador de Android, un simu
 
 ¿Eres parte del equipo? Empieza por la [guía de incorporación](docs/onboarding.md).
 
-Para crear una base nueva desde cero se ejecuta [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) en el SQL Editor de Supabase (ver [docs/database.md](docs/database.md)).
+Para crear una base nueva desde cero se ejecutan en el SQL Editor de Supabase, en orden, los archivos `0001`, `0003`, `0004`, `0005` y `0006` de [`supabase/migrations/`](supabase/migrations/) (ver [docs/database.md](docs/database.md)).
 
 ## Comandos
 

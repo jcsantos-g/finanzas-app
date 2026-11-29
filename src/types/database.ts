@@ -1,5 +1,5 @@
 /**
- * Tipos de la base de datos (provisionales, escritos a mano; reflejan supabase/migrations/0001_init.sql).
+ * Tipos de la base de datos (provisionales, escritos a mano; reflejan supabase/migrations/).
  * Los nombres de tablas, columnas y valores están en español, igual que en la base de datos.
  * Cuando exista la base en Supabase, se pueden regenerar con:
  *   npx supabase gen types typescript --project-id <ID> > src/types/database.ts
@@ -71,7 +71,7 @@ export interface Database {
     Tables: {
       categorias: {
         Row: Categoria;
-        Insert: Insertar<Categoria, 'id' | 'icono'>;
+        Insert: Insertar<Categoria, 'id' | 'usuario_id' | 'icono'>;
         Update: Partial<Categoria>;
         Relationships: [];
       };
@@ -80,6 +80,7 @@ export interface Database {
         Insert: Insertar<
           Movimiento,
           | 'id'
+          | 'usuario_id'
           | 'descripcion'
           | 'establecimiento'
           | 'origen'
@@ -95,14 +96,14 @@ export interface Database {
         Row: MovimientoRecurrente;
         Insert: Insertar<
           MovimientoRecurrente,
-          'id' | 'descripcion' | 'activo' | 'creado_en' | 'actualizado_en'
+          'id' | 'usuario_id' | 'descripcion' | 'activo' | 'creado_en' | 'actualizado_en'
         >;
         Update: Partial<MovimientoRecurrente>;
         Relationships: [];
       };
       presupuestos: {
         Row: Presupuesto;
-        Insert: Insertar<Presupuesto, 'id' | 'creado_en'>;
+        Insert: Insertar<Presupuesto, 'id' | 'usuario_id' | 'creado_en'>;
         Update: Partial<Presupuesto>;
         Relationships: [];
       };

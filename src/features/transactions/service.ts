@@ -91,18 +91,17 @@ export async function createTransaction(
 }
 
 /**
- * Permite modificar movimientos manuales y recurrentes confirmados.
- * Los movimientos de IA y los recurrentes sin vínculo permanecen protegidos.
+ * Se pueden modificar los movimientos manuales y los recurrentes confirmados, aunque su
+ * programación ya se haya borrado. Los creados con IA permanecen protegidos.
  */
+export function isEditableTransaction(transaction: Pick<Movimiento, 'origen'>): boolean {
+  return transaction.origen !== 'ia';
+}
+
 async function getEditableTransaction(id: string): Promise<Movimiento> {
   const transaction = await getTransaction(id);
 
-  const isManual = transaction.origen === 'manual';
-  const isConfirmedRecurring =
-    transaction.origen === 'recurrente' &&
-    transaction.movimiento_recurrente_id !== null;
-
-  if (!isManual && !isConfirmedRecurring) {
+  if (!isEditableTransaction(transaction)) {
     throw new Error(
       'Este movimiento no puede modificarse desde este módulo.',
     );
