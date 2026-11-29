@@ -1,13 +1,18 @@
 import { listCategories } from '@/features/categories/service';
 import { listTransactions } from '@/features/transactions/service';
 import { monthRange } from '@/lib/dates';
-import type { Categoria, TipoMovimiento } from '@/types/database';
+import type { Categoria, Movimiento, TipoMovimiento } from '@/types/database';
 
 export type CategoryReport = {
   categoria: Categoria | null;
   nombreCategoria: string;
   tipo: TipoMovimiento;
   total: number;
+};
+
+export type HistoryEntry = {
+  movimiento: Movimiento;
+  nombreCategoria: string;
 };
 
 export type MonthlyReport = {
@@ -19,6 +24,8 @@ export type MonthlyReport = {
   totalGastos: number;
   balance: number;
   porCategoria: CategoryReport[];
+  /** Movimientos del período en el orden de listTransactions: del más reciente al más antiguo. */
+  historial: HistoryEntry[];
 };
 
 type CategoryTotal = {
@@ -91,5 +98,9 @@ export async function getMonthlyReport(year: number, month: number): Promise<Mon
     totalGastos: gastosCentavos / 100,
     balance: (ingresosCentavos - gastosCentavos) / 100,
     porCategoria,
+    historial: movimientos.map((movimiento) => ({
+      movimiento,
+      nombreCategoria: categoriasPorId.get(movimiento.categoria_id)?.nombre ?? 'Sin categoría',
+    })),
   };
 }

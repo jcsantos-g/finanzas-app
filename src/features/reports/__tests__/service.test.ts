@@ -202,7 +202,32 @@ describe('getMonthlyReport', () => {
       totalGastos: 0,
       balance: 0,
       porCategoria: [],
+      historial: [],
     });
+  });
+
+  it('incluye en el historial cada movimiento del período, en el orden recibido y con su categoría', async () => {
+    const gasto = makeMovement({
+      id: 'expense-1',
+      tipo: 'gasto',
+      categoria_id: foodCategory.id,
+      fecha: '2026-03-20',
+    });
+    const ingreso = makeMovement({ id: 'income-1', fecha: '2026-03-15' });
+    const sinCategoria = makeMovement({
+      id: 'income-2',
+      categoria_id: 'missing-category',
+      fecha: '2026-03-01',
+    });
+    listTransactionsMock.mockResolvedValue([gasto, ingreso, sinCategoria]);
+
+    const report = await getMonthlyReport(2026, 3);
+
+    expect(report.historial).toEqual([
+      { movimiento: gasto, nombreCategoria: 'Alimentación' },
+      { movimiento: ingreso, nombreCategoria: 'Salario' },
+      { movimiento: sinCategoria, nombreCategoria: 'Sin categoría' },
+    ]);
   });
 
   it('usa el rango de monthRange real para un febrero bisiesto', async () => {

@@ -24,6 +24,7 @@ Objetivo del curso: evaluar la implementación de IA en el desarrollo. Cada inte
 | 2026-11-28 | 2 | ChatGPT | Correcciones del PR #25 | Trasladar la pantalla del formulario a la funcionalidad, corregir errores de Supabase, permitir editar y eliminar movimientos recurrentes confirmados, proteger sus relaciones y bloquear fechas futuras | pendiente de calificar | npm run check pasó (22 pruebas); T-05, T-19 y T-20 verificadas manualmente en Android; pendiente revisión final del PR | pendiente |
 | 2026-11-28 | 4 | GitHub Copilot | Desarrollo y validación de Reports | Implementar el servicio y hook de reportes mensuales, pantalla, gráfico de barras por categoría y pruebas unitarias | 5 | Se revisó el código generado; se ajustó el manejo de categorías no disponibles y se validaron tipos, lint, pruebas y visualización web | 6 horas |
 | 2026-11-29 | 1 | Claude Code | Integrar el PR #26 (reportes) | Resolver los conflictos con `develop`, quitar la nota de sesión y dejar RF-08 y T-14 en progreso | _pendiente de calificar_ | Falta el historial de movimientos del período | _pendiente_ |
+| 2026-11-29 | 1 | Claude Code | Historial de reportes (RF-08) | Mostrar los movimientos del período elegido, agregar su prueba, corregir el nombre del mes y probar en web | _pendiente de calificar_ | El nombre del mes salía como "Noviembre De 2026". Falta probar en teléfono | _pendiente_ |
 
 ## Lecciones aprendidas
 

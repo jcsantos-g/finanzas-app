@@ -51,7 +51,7 @@ Ejecutar en un dispositivo real o emulador. Marcar con la fecha y el nombre de q
 | T-11 | Doble confirmación | Tocar "confirmar" dos veces seguidas | Solo existe una transacción | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
 | T-12 | Fin de mes | Recurrente mensual el día 31 | En meses cortos cae en el último día | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
 | T-13 | Presupuesto | Gastar sobre un presupuesto por categoría | Muestra usado, restante y excedido | ⬜ | |
-| T-14 | Reportes | Cambiar de mes | Totales y gráfico corresponden al mes | 🟨 totales y cambio de mes probados; falta el historial | Integrante 4 (Android) / 2026-11-28; alcance y limitaciones abajo |
+| T-14 | Reportes | Cambiar de mes | Totales, gráfico e historial corresponden al mes | 🟨 pasa en web; falta probar el historial en teléfono | Integrante 4 (Android, sin historial) / 2026-11-28; Claude Code (web) / 2026-11-29 |
 | T-15 | **Aislamiento (RLS)** | Con la cuenta A crear datos; entrar con la cuenta B | B no ve nada de A | ✅ | Juan Carlos Santos / 2026-11-25 |
 | T-16 | Dinero disponible | Registrar un ingreso y un gasto; volver al Dashboard | Muestra ingresos menos gastos; los recurrentes pendientes no cuentan | ✅ | Juan Carlos Santos / 2026-11-25 |
 | T-17 | Ingreso recurrente | Programar y confirmar un ingreso recurrente vencido | Se crea un ingreso real y aumenta el dinero disponible | ✅ | «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
@@ -79,7 +79,17 @@ El 2026-11-28, el Integrante 4 verificó en un dispositivo Android:
 - Cambio al mes anterior y al año anterior: los datos se actualizaron correctamente.
 - Selección de un mes sin movimientos: los totales aparecieron en cero.
 
-El cambio de mes y los resultados indicados se verificaron. T-14 sigue en progreso: RF-08 también pide el historial de movimientos del período, que falta implementar. No se comprobó el tema claro/oscuro ni la visualización y el desplazamiento completos de la pantalla.
+El cambio de mes y los resultados indicados se verificaron. En esa fecha todavía faltaba el historial de movimientos del período.
+
+### Reportes: historial del período
+
+El 2026-11-29 se agregó el historial, con una prueba unitaria más (`npm run check`: 33 pruebas). Claude Code lo probó en web, solo con lectura:
+
+- Noviembre: 4 movimientos, del más reciente al más antiguo, que suman los totales (ingresos 1300, gastos 160).
+- Octubre: totales en cero y sin historial. Al volver a noviembre se recuperaron los datos.
+- Vista simulada de 375 px en tema claro y oscuro: se pudo desplazar hasta el final, sin desplazamiento horizontal y sin errores en la consola. En esa anchura la descripción larga se recorta a una línea.
+
+**Falta probarlo en un teléfono o emulador.**
 
 ### Movimientos recurrentes
 

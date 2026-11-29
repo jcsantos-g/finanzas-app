@@ -16,6 +16,7 @@ import { formatCurrency } from '@/lib/formatters';
 import { useTheme } from '@/hooks/use-theme';
 import type { TipoMovimiento } from '@/types/database';
 
+import { ReportHistory } from './components/ReportHistory';
 import type { CategoryReport } from './service';
 import { useReports } from './useReports';
 
@@ -32,10 +33,12 @@ export function ReportsScreen() {
   const currentMonth = now.getMonth() + 1;
   const canGoNext =
     period.year < currentYear || (period.year === currentYear && period.month < currentMonth);
-  const monthLabel = new Intl.DateTimeFormat('es-MX', {
+  const rawMonthLabel = new Intl.DateTimeFormat('es-MX', {
     month: 'long',
     year: 'numeric',
   }).format(new Date(period.year, period.month - 1, 1));
+  // Solo la primera letra en mayúscula: "Noviembre de 2026".
+  const monthLabel = rawMonthLabel.charAt(0).toUpperCase() + rawMonthLabel.slice(1);
 
   const changeMonth = (direction: -1 | 1) => {
     setPeriod((current) => {
@@ -164,6 +167,7 @@ function MonthlyReportContent({ year, month }: Period) {
 
       <CategorySection tipo="gasto" items={gastos} maxValue={maxCategoryTotal} />
       <CategorySection tipo="ingreso" items={ingresos} maxValue={maxCategoryTotal} />
+      <ReportHistory entries={report.historial} />
     </>
   );
 }
@@ -225,7 +229,6 @@ const styles = StyleSheet.create({
   monthLabel: {
     flex: 1,
     textAlign: 'center',
-    textTransform: 'capitalize',
   },
   summaryGrid: {
     flexDirection: 'row',
