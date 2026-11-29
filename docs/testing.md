@@ -112,7 +112,7 @@ El 2026-11-26 Claude Code repitió en web la **versión final** (`0722bc6`):
 
 El 2026-11-26 Juan Carlos Santos probó la versión final en un **teléfono Android**: T-08 a T-12 y T-17, además de editar, pausar, reanudar, eliminar, el bloqueo al eliminar con confirmaciones y la revisión de la pantalla. Todo funcionó como se esperaba.
 
-La corrección `0006` cambia una de esas pruebas: ahora se podrá eliminar una programación con confirmaciones y sus movimientos se conservarán. **Falta aplicar `0006` y probar:** ese borrado, que los movimientos conservados se puedan editar y eliminar, y que confirmar y omitir sigan funcionando.
+La corrección `0006` cambia una de esas pruebas: ahora se podrá eliminar una programación con confirmaciones y sus movimientos se conservarán. El Integrante 1 aplicó `0006` en la base compartida el 2026-11-29. **Falta probar:** ese borrado, que los movimientos conservados se puedan editar y eliminar, y que confirmar y omitir sigan funcionando.
 
 ### Presupuestos
 

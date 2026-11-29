@@ -11,6 +11,7 @@ import {
   ScreenContainer,
 } from '@/components/ui';
 import { todayIso } from '@/lib/dates';
+import { getErrorMessage } from '@/lib/errors';
 import { isPositiveAmount } from '@/lib/validators';
 
 import {
@@ -24,19 +25,6 @@ import {
   TransactionForm,
   type TransactionFormState,
 } from './components/TransactionForm';
-
-function getErrorMessage(error: unknown): string {
-  if (
-    typeof error === 'object' &&
-    error !== null &&
-    'message' in error &&
-    typeof error.message === 'string'
-  ) {
-    return error.message;
-  }
-
-  return 'Ocurrió un error inesperado.';
-}
 
 export function TransactionFormScreen() {
   const router = useRouter();

@@ -1,5 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
+import { Palette } from '@/constants/theme';
+
 type Props = {
   label: string;
   onPress: () => void;
@@ -9,9 +11,9 @@ type Props = {
 };
 
 const COLORS = {
-  primary: { bg: '#2563EB', fg: '#FFFFFF' },
-  secondary: { bg: '#E5E7EB', fg: '#111827' },
-  danger: { bg: '#DC2626', fg: '#FFFFFF' },
+  primary: { bg: Palette.primary, fg: Palette.onAccent },
+  secondary: { bg: Palette.neutral, fg: Palette.onNeutral },
+  danger: { bg: Palette.danger, fg: Palette.onAccent },
 } as const;
 
 export function Button({ label, onPress, variant = 'primary', loading, disabled }: Props) {

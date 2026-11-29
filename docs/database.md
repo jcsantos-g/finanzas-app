@@ -16,7 +16,7 @@ La base del equipo ya está creada en Supabase (la configuró el Integrante 1, q
 | `0003_dinero_disponible.sql` | Crea la función `dinero_disponible()` (RF-06). Ejecutar después de `0001` |
 | `0004_resolver_movimiento_recurrente.sql` | Crea la función transaccional para confirmar u omitir ingresos y gastos recurrentes (RF-05). Ejecutar después de `0001` |
 | `0005_presupuestos_categoria_de_gasto.sql` | Exige que la categoría de un presupuesto sea de gasto y del mismo usuario. Ejecutar después de `0001`. Aplicada en la base compartida el 2026-11-29 |
-| `0006_recurrentes_borrado_y_fechas.sql` | Permite borrar una programación conservando sus movimientos y valida las fechas al confirmar u omitir. Ejecutar después de `0004`. **Pendiente de aplicar en la base compartida** |
+| `0006_recurrentes_borrado_y_fechas.sql` | Permite borrar una programación conservando sus movimientos y valida las fechas al confirmar u omitir. Ejecutar después de `0004`. Aplicada en la base compartida el 2026-11-29 |
 
 ## Cómo aplicarlo
 
@@ -120,4 +120,4 @@ erDiagram
 
 - `0004_resolver_movimiento_recurrente.sql` ya está aplicada en la base compartida (2026-11-25); confirmar y omitir funcionan en la versión web y en Android.
 - `0005_presupuestos_categoria_de_gasto.sql`: el Integrante 1 la aplicó en la base compartida el 2026-11-29 y en web se siguen pudiendo crear, editar y eliminar presupuestos. Falta comprobar en la base que rechaza una categoría de ingresos o de otro usuario.
-- `0006_recurrentes_borrado_y_fechas.sql`: falta aplicarla y probarla. La app necesita esta migración para borrar programaciones con movimientos confirmados. Con ella, la base acepta como fecha de "hoy" la más adelantada del mundo (UTC+14), porque no conoce la zona horaria del teléfono; la app sigue usando la del teléfono.
+- `0006_recurrentes_borrado_y_fechas.sql`: el Integrante 1 la aplicó en la base compartida el 2026-11-29; **falta probarla desde la app**. Con ella, la base acepta como fecha de "hoy" la más adelantada del mundo (UTC+14), porque no conoce la zona horaria del teléfono; la app sigue usando la del teléfono.

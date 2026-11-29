@@ -8,6 +8,7 @@ import {
   ErrorState,
   LoadingState,
   MoneyInput,
+  OptionSelector,
   TextField,
 } from '@/components/ui';
 import { useCategories } from '@/features/categories/useCategories';
@@ -16,7 +17,6 @@ import { isPositiveAmount } from '@/lib/validators';
 import type { Frecuencia, MovimientoRecurrente, TipoMovimiento } from '@/types/database';
 
 import { FREQUENCY_OPTIONS, TYPE_LABELS, TYPE_OPTIONS } from '../labels';
-import { OptionSelector } from './OptionSelector';
 
 export type FormState = {
   /** null al programar uno nuevo. */
