@@ -66,6 +66,7 @@ Se pueden ver todas en el catálogo de la app (Perfil → "Ver catálogo de comp
 | `isPositiveAmount(n)` | `validators.ts` | Valida RN-02 (monto > 0) |
 | `parseAmount(text)` | `validators.ts` | `"1,250.50"` → `1250.5` o `null` |
 | `isValidEmail(text)` | `validators.ts` | Formato básico de correo |
+| `getErrorMessage(error, fallback?)` | `errors.ts` | Mensaje de un error; los de Supabase no siempre son instancias de `Error` |
 
 ## Datos compartidos (`src/features/categories/`)
 

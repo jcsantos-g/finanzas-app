@@ -1,52 +1,29 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import {
-  Button,
-  Card,
-  CategoryIcon,
-  CategoryPicker,
-  ConfirmModal,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  MoneyInput,
-  ProgressBar,
-  ScreenContainer,
-} from '@/components/ui';
-import { Palette } from '@/constants/theme';
+import { Button, ConfirmModal, EmptyState, ErrorState, LoadingState, ScreenContainer } from '@/components/ui';
 import { useCategories } from '@/features/categories/useCategories';
-import { useTheme } from '@/hooks/use-theme';
 import { todayIso } from '@/lib/dates';
-import { formatCurrency } from '@/lib/formatters';
+import { getErrorMessage } from '@/lib/errors';
 import { isPositiveAmount } from '@/lib/validators';
 import type { Presupuesto } from '@/types/database';
 
 import { getMonthLabel, monthIso, shiftMonth } from './calculations';
+import { BudgetCard } from './components/BudgetCard';
+import { BudgetForm, type BudgetFormState } from './components/BudgetForm';
+import { MonthSelector } from './components/MonthSelector';
 import { useBudgets } from './hooks/useBudgets';
 import { deleteBudget, saveBudget } from './service';
 
-type FormState = {
-  budget: Presupuesto | null;
-  categoryId: string | null;
-  amount: number | null;
-};
-
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : 'Ocurrió un error inesperado.';
+function currentMonthIso(): string {
+  const [year, month] = todayIso().split('-').map(Number);
+  return monthIso(year, month);
 }
 
 export function BudgetsScreen() {
-  const theme = useTheme();
-  const currentMonth = monthIso(
-    Number(todayIso().slice(0, 4)),
-    Number(todayIso().slice(5, 7)),
-  );
-  const [month, setMonth] = useState(currentMonth);
-  const [form, setForm] = useState<FormState | null>(null);
+  const [month, setMonth] = useState(currentMonthIso);
+  const [form, setForm] = useState<BudgetFormState | null>(null);
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [budgetToDelete, setBudgetToDelete] = useState<Presupuesto | null>(null);
@@ -59,35 +36,28 @@ export function BudgetsScreen() {
     reload: reloadCategories,
   } = useCategories('gasto');
 
-  const categoryNames = new Map(
-    categories.map((category) => [category.id, category]),
+  const categoriesById = new Map(categories.map((category) => [category.id, category]));
+  const budgetedCategoryIds = new Set(overviews.map((overview) => overview.budget.categoria_id));
+  const hasGeneralBudget = overviews.some((overview) => overview.budget.categoria_id === null);
+  const availableCategories = categories.filter((category) => !budgetedCategoryIds.has(category.id));
+  const pickerCategories = categories.filter(
+    (category) => !budgetedCategoryIds.has(category.id) || category.id === form?.budget?.categoria_id,
   );
-  const existingCategoryIds = new Set(
-    overviews
-      .map((overview) => overview.budget.categoria_id)
-      .filter((id): id is string => id !== null),
-  );
-  const hasGeneralBudget = overviews.some(
-    (overview) => overview.budget.categoria_id === null,
-  );
-  const availableCategories = categories.filter(
-    (category) => !existingCategoryIds.has(category.id),
-  );
-  const pickerCategories = form?.budget?.categoria_id
-    ? categories.filter(
-        (category) =>
-          category.id === form.budget?.categoria_id ||
-          !existingCategoryIds.has(category.id),
-      )
-    : availableCategories;
 
-  function openForm(budget?: Presupuesto) {
+  function closeForm() {
+    setForm(null);
     setActionError(null);
-    setForm({
-      budget: budget ?? null,
-      categoryId: budget?.categoria_id ?? null,
-      amount: budget?.monto_limite ?? null,
-    });
+  }
+
+  function openForm(next: BudgetFormState) {
+    setActionError(null);
+    setForm(next);
+  }
+
+  function changeMonth(delta: number) {
+    // El formulario pertenece al mes que se está viendo.
+    closeForm();
+    setMonth((current) => shiftMonth(current, delta));
   }
 
   async function saveForm() {
@@ -95,16 +65,8 @@ export function BudgetsScreen() {
 
     setSaving(true);
     setActionError(null);
-
     try {
-      await saveBudget(
-        {
-          monto_limite: form.amount,
-          mes: month,
-          categoria_id: form.categoryId,
-        },
-        form.budget?.id,
-      );
+      await saveBudget({ monto_limite: form.amount, mes: month, categoria_id: form.categoryId }, form.budget?.id);
       setForm(null);
       await reload();
     } catch (saveError) {
@@ -119,41 +81,27 @@ export function BudgetsScreen() {
 
     setSaving(true);
     setActionError(null);
-
     try {
       await deleteBudget(budgetToDelete.id);
-      setBudgetToDelete(null);
-      if (form?.budget?.id === budgetToDelete.id) setForm(null);
+      setForm(null);
       await reload();
     } catch (deleteError) {
-      setBudgetToDelete(null);
       setActionError(getErrorMessage(deleteError));
     } finally {
+      setBudgetToDelete(null);
       setSaving(false);
     }
   }
 
   return (
     <ScreenContainer scroll>
-      <ThemedText type="subtitle">Presupuestos</ThemedText>
-
-      <View style={styles.monthRow}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setMonth((current) => shiftMonth(current, -1))}
-          style={[styles.monthArrow, { backgroundColor: theme.backgroundElement }]}>
-          <Text style={[styles.arrowText, { color: theme.text }]}>‹</Text>
-        </Pressable>
-        <Text style={[styles.monthTitle, { color: theme.text }]}>
-          {getMonthLabel(month)}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setMonth((current) => shiftMonth(current, 1))}
-          style={[styles.monthArrow, { backgroundColor: theme.backgroundElement }]}>
-          <Text style={[styles.arrowText, { color: theme.text }]}>›</Text>
-        </Pressable>
-      </View>
+      <ThemedText type="title">Presupuestos</ThemedText>
+      <MonthSelector
+        label={getMonthLabel(month)}
+        onPrevious={() => changeMonth(-1)}
+        onNext={() => changeMonth(1)}
+        disabled={saving}
+      />
 
       {loading ? (
         <LoadingState message="Cargando presupuestos..." />
@@ -169,171 +117,59 @@ export function BudgetsScreen() {
           ) : null}
 
           {form ? (
-            <Card>
-              <ThemedText type="subtitle">
-                {form.budget ? 'Editar presupuesto' : 'Nuevo presupuesto'}
-              </ThemedText>
-
-              {!form.budget ? (
-                <View style={styles.choiceRow}>
-                  <Button
-                    label="General"
-                    variant={form.categoryId === null ? 'primary' : 'secondary'}
-                    onPress={() => setForm({ ...form, categoryId: null })}
-                    disabled={hasGeneralBudget}
-                  />
-                  <Button
-                    label="Por categoría"
-                    variant={form.categoryId !== null ? 'primary' : 'secondary'}
-                    onPress={() =>
-                      setForm({
-                        ...form,
-                        categoryId: availableCategories[0]?.id ?? null,
-                      })
-                    }
-                    disabled={availableCategories.length === 0}
-                  />
-                </View>
-              ) : null}
-
-              {form.categoryId !== null ? (
-                categoriesLoading ? (
-                  <LoadingState message="Cargando categorías..." />
-                ) : (
-                  <CategoryPicker
-                    label="Categoría"
-                    categories={pickerCategories}
-                    value={form.categoryId}
-                    onChange={(categoryId) =>
-                      setForm({ ...form, categoryId })
-                    }
-                  />
-                )
-              ) : null}
-
-              <MoneyInput
-                label="Monto límite"
-                value={form.amount}
-                onChange={(amount) => setForm({ ...form, amount })}
-                error={
-                  form.amount !== null && !isPositiveAmount(form.amount)
-                    ? 'El monto debe ser mayor que cero.'
-                    : undefined
-                }
-              />
-
-              {actionError ? <ErrorState message={actionError} /> : null}
-
-              <Button
-                label={form.budget ? 'Guardar cambios' : 'Crear presupuesto'}
-                onPress={() => void saveForm()}
-                loading={saving}
-                disabled={
-                  saving ||
-                  categoriesLoading ||
-                  !isPositiveAmount(form.amount) ||
-                  (form.categoryId !== null && form.categoryId === '')
-                }
-              />
-
-              {form.budget ? (
-                <Button
-                  label="Eliminar presupuesto"
-                  variant="danger"
-                  onPress={() => setBudgetToDelete(form.budget)}
-                  disabled={saving}
-                />
-              ) : null}
-
-              <Button
-                label="Cancelar"
-                variant="secondary"
-                onPress={() => {
-                  setForm(null);
-                  setActionError(null);
-                }}
-                disabled={saving}
-              />
-            </Card>
+            <BudgetForm
+              // Reinicia el campo de monto al pasar de un presupuesto a otro.
+              key={form.budget?.id ?? 'new'}
+              form={form}
+              onChange={setForm}
+              availableCategories={availableCategories}
+              pickerCategories={pickerCategories}
+              categoriesLoading={categoriesLoading}
+              hasGeneralBudget={hasGeneralBudget}
+              saving={saving}
+              error={actionError}
+              onSave={() => void saveForm()}
+              onDelete={() => setBudgetToDelete(form.budget)}
+              onCancel={closeForm}
+            />
           ) : (
             <View style={styles.actions}>
               {!hasGeneralBudget ? (
                 <Button
                   label="Agregar presupuesto general"
-                  onPress={() => openForm()}
+                  onPress={() => openForm({ budget: null, categoryId: null, amount: null })}
                 />
               ) : null}
               {availableCategories.length > 0 ? (
                 <Button
                   label="Agregar por categoría"
                   variant="secondary"
-                  onPress={() => {
-                    openForm();
-                    setForm({
-                      budget: null,
-                      categoryId: availableCategories[0].id,
-                      amount: null,
-                    });
-                  }}
+                  onPress={() => openForm({ budget: null, categoryId: availableCategories[0].id, amount: null })}
                 />
               ) : null}
             </View>
           )}
 
           {overviews.length === 0 && !form ? (
-            <EmptyState
-              message="No hay presupuestos para este mes. Agrega un límite general o por categoría."
-            />
+            <EmptyState message="No hay presupuestos para este mes. Agrega un límite general o por categoría." />
           ) : (
-            overviews.map((overview) => {
-              const category = overview.budget.categoria_id
-                ? categoryNames.get(overview.budget.categoria_id)
-                : null;
-              const exceeded = overview.remaining < 0;
-              const remainingText = exceeded
-                ? `Excedido ${formatCurrency(Math.abs(overview.remaining))}`
-                : `Restante ${formatCurrency(overview.remaining)}`;
-
-              return (
-                <Card
-                  key={overview.budget.id}
-                  onPress={() => openForm(overview.budget)}>
-                  <View style={styles.cardHeader}>
-                    <View style={styles.categoryTitle}>
-                      {category ? (
-                        <CategoryIcon
-                          clave={category.icono}
-                          size={22}
-                          color={theme.text}
-                        />
-                      ) : null}
-                      <ThemedText type="smallBold">
-                        {category?.nombre ?? 'Presupuesto general'}
-                      </ThemedText>
-                    </View>
-                    <Text style={[styles.limitText, { color: theme.text }]}>
-                      {formatCurrency(overview.budget.monto_limite)}
-                    </Text>
-                  </View>
-                  <ProgressBar
-                    value={overview.spent}
-                    max={overview.budget.monto_limite}
-                  />
-                  <View style={styles.cardFooter}>
-                    <Text style={{ color: theme.textSecondary }}>
-                      Usado {formatCurrency(overview.spent)}
-                    </Text>
-                    <Text
-                      style={{
-                        color: exceeded ? Palette.danger : theme.textSecondary,
-                        fontWeight: '600',
-                      }}>
-                      {remainingText}
-                    </Text>
-                  </View>
-                </Card>
-              );
-            })
+            overviews.map((overview) => (
+              <BudgetCard
+                key={overview.budget.id}
+                overview={overview}
+                category={
+                  overview.budget.categoria_id ? categoriesById.get(overview.budget.categoria_id) : undefined
+                }
+                onPress={() => {
+                  if (saving) return;
+                  openForm({
+                    budget: overview.budget,
+                    categoryId: overview.budget.categoria_id,
+                    amount: overview.budget.monto_limite,
+                  });
+                }}
+              />
+            ))
           )}
         </>
       )}
@@ -341,7 +177,7 @@ export function BudgetsScreen() {
       <ConfirmModal
         visible={budgetToDelete !== null}
         title="¿Eliminar este presupuesto?"
-        message="Esta acción no se puede deshacer."
+        message="Esta acción no se puede deshacer. Tus movimientos no se modifican."
         confirmLabel="Eliminar"
         destructive
         loading={saving}
@@ -353,50 +189,5 @@ export function BudgetsScreen() {
 }
 
 const styles = StyleSheet.create({
-  monthRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  monthArrow: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  arrowText: {
-    fontSize: 32,
-    lineHeight: 36,
-  },
-  monthTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    textTransform: 'capitalize',
-  },
-  actions: {
-    gap: 8,
-  },
-  choiceRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  categoryTitle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  limitText: {
-    fontWeight: '700',
-  },
-  cardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
+  actions: { gap: 8 },
 });

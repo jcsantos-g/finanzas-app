@@ -1,68 +1,42 @@
-import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 
-import type { Presupuesto } from '@/types/database';
+import { getErrorMessage } from '@/lib/errors';
 
-import { buildBudgetOverview, type BudgetOverview } from '../calculations';
+import { buildBudgetOverview, spentForBudget, type BudgetOverview } from '../calculations';
 import { listBudgets, listExpenseTotalsByCategory } from '../service';
 
 type State = {
-  budgets: Presupuesto[];
+  /** Mes al que pertenecen los datos cargados. */
+  month: string;
   overviews: BudgetOverview[];
-  totalSpent: number;
   loading: boolean;
   error: string | null;
 };
 
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : 'No se pudieron cargar los presupuestos.';
-}
-
 export function useBudgets(month: string) {
-  const [state, setState] = useState<State>({
-    budgets: [],
-    overviews: [],
-    totalSpent: 0,
-    loading: true,
-    error: null,
-  });
+  const [state, setState] = useState<State>({ month, overviews: [], loading: true, error: null });
+  // Descarta respuestas atrasadas al cambiar de mes rápidamente.
+  const requestIdRef = useRef(0);
 
   const reload = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     setState((current) => ({ ...current, loading: true, error: null }));
 
     try {
-      const [budgets, totals] = await Promise.all([
-        listBudgets(month),
-        listExpenseTotalsByCategory(month),
-      ]);
+      const [budgets, totals] = await Promise.all([listBudgets(month), listExpenseTotalsByCategory(month)]);
+      if (requestId !== requestIdRef.current) return;
 
-      const overviews = budgets.map((budget) => {
-        const spent = budget.categoria_id
-          ? totals.get(budget.categoria_id) ?? 0
-          : Array.from(totals.values()).reduce((sum, value) => sum + value, 0);
-        return buildBudgetOverview(budget, spent);
-      });
-
-      const totalSpent = Array.from(totals.values()).reduce(
-        (sum, value) => sum + value,
-        0,
-      );
-
-      setState({
-        budgets,
-        overviews,
-        totalSpent,
-        loading: false,
-        error: null,
-      });
+      const overviews = budgets.map((budget) => buildBudgetOverview(budget, spentForBudget(budget, totals)));
+      setState({ month, overviews, loading: false, error: null });
     } catch (error) {
-      setState((current) => ({
-        ...current,
+      if (requestId !== requestIdRef.current) return;
+      setState({
+        month,
+        overviews: [],
         loading: false,
-        error: getErrorMessage(error),
-      }));
+        error: getErrorMessage(error, 'No se pudieron cargar los presupuestos.'),
+      });
     }
   }, [month]);
 
@@ -72,5 +46,11 @@ export function useBudgets(month: string) {
     }, [reload]),
   );
 
-  return { ...state, reload };
+  const stale = state.month !== month;
+  return {
+    overviews: stale ? [] : state.overviews,
+    loading: state.loading || stale,
+    error: stale ? null : state.error,
+    reload,
+  };
 }

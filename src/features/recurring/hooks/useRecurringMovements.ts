@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 
 import type { MovimientoRecurrente } from '@/types/database';
 
-import { getErrorMessage } from '../errors';
+import { getErrorMessage } from '@/lib/errors';
 import { listRecurring } from '../service';
 
 type State = {

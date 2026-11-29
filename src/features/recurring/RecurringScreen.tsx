@@ -10,7 +10,7 @@ import type { MovimientoRecurrente } from '@/types/database';
 
 import { RecurringCard } from './components/RecurringCard';
 import { RecurringForm, type FormState } from './components/RecurringForm';
-import { getErrorMessage } from './errors';
+import { getErrorMessage } from '@/lib/errors';
 import { useRecurringMovements } from './hooks/useRecurringMovements';
 import {
   createRecurring,

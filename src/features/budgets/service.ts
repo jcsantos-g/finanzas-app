@@ -3,11 +3,19 @@ import { supabase } from '@/lib/supabase';
 import { isPositiveAmount } from '@/lib/validators';
 import type { Presupuesto } from '@/types/database';
 
+import { sumAmounts } from './calculations';
+
 export type BudgetInput = {
   monto_limite: number;
+  /** Primer día del mes, en formato YYYY-MM-01. */
   mes: string;
+  /** null para el presupuesto general del mes. */
   categoria_id: string | null;
 };
+
+/** Código de PostgreSQL cuando se rompe un índice único (un presupuesto por categoría y mes). */
+const UNIQUE_VIOLATION = '23505';
+const DUPLICATE_MESSAGE = 'Ya existe un presupuesto para este período y categoría.';
 
 function validateBudgetInput(input: BudgetInput): void {
   if (!isPositiveAmount(input.monto_limite)) {
@@ -38,9 +46,8 @@ export async function listBudgets(mes: string): Promise<Presupuesto[]> {
   return data.map(normalizeBudget);
 }
 
-export async function listExpenseTotalsByCategory(
-  mes: string,
-): Promise<Map<string | null, number>> {
+/** Gastos reales del mes agrupados por categoría (RN-12). */
+export async function listExpenseTotalsByCategory(mes: string): Promise<Map<string, number>> {
   const [year, monthNumber] = mes.split('-').map(Number);
   const { start, end } = monthRange(year, monthNumber);
 
@@ -53,54 +60,37 @@ export async function listExpenseTotalsByCategory(
 
   if (error) throw error;
 
-  const totals = new Map<string | null, number>();
+  const totals = new Map<string, number>();
   for (const movement of data) {
     totals.set(
       movement.categoria_id,
-      (totals.get(movement.categoria_id) ?? 0) + Number(movement.monto),
+      sumAmounts([totals.get(movement.categoria_id) ?? 0, Number(movement.monto)]),
     );
   }
 
   return totals;
 }
 
-export async function saveBudget(
-  input: BudgetInput,
-  existingId?: string,
-): Promise<Presupuesto> {
+/** Crea un presupuesto, o actualiza su monto y categoría si se indica `existingId`. */
+export async function saveBudget(input: BudgetInput, existingId?: string): Promise<Presupuesto> {
   validateBudgetInput(input);
+
+  if (existingId) {
+    const { data, error } = await supabase
+      .from('presupuestos')
+      .update({ monto_limite: input.monto_limite, categoria_id: input.categoria_id })
+      .eq('id', existingId)
+      .select('*')
+      .single();
+
+    if (error) throw error.code === UNIQUE_VIOLATION ? new Error(DUPLICATE_MESSAGE) : error;
+    return normalizeBudget(data);
+  }
 
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError) throw authError;
   if (!authData.user) {
     throw new Error('Debes iniciar sesión para administrar presupuestos.');
-  }
-
-  if (existingId) {
-    const { data, error } = await supabase
-      .from('presupuestos')
-      .update({ monto_limite: input.monto_limite })
-      .eq('id', existingId)
-      .select('*')
-      .single();
-
-    if (error) throw error;
-    return normalizeBudget(data);
-  }
-
-  let query = supabase
-    .from('presupuestos')
-    .select('id')
-    .eq('mes', input.mes);
-
-  query = input.categoria_id
-    ? query.eq('categoria_id', input.categoria_id)
-    : query.is('categoria_id', null);
-
-  const { data: existing, error: lookupError } = await query.maybeSingle();
-  if (lookupError) throw lookupError;
-  if (existing) {
-    throw new Error('Ya existe un presupuesto para este período y categoría.');
   }
 
   const { data, error } = await supabase
@@ -114,16 +104,12 @@ export async function saveBudget(
     .select('*')
     .single();
 
-  if (error) throw error;
+  if (error) throw error.code === UNIQUE_VIOLATION ? new Error(DUPLICATE_MESSAGE) : error;
   return normalizeBudget(data);
 }
 
 export async function deleteBudget(id: string): Promise<void> {
-  const { data, error } = await supabase
-    .from('presupuestos')
-    .delete()
-    .eq('id', id)
-    .select('id');
+  const { data, error } = await supabase.from('presupuestos').delete().eq('id', id).select('id');
 
   if (error) throw error;
   if (!data || data.length === 0) {
