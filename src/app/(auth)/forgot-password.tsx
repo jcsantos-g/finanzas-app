@@ -15,7 +15,10 @@ export default function ForgotPasswordScreen() {
     setLoading(true);
     try {
       await requestPasswordReset(email);
-      Alert.alert('Revisa tu correo', 'Te enviamos las instrucciones para restablecer tu contraseña.');
+      Alert.alert(
+        'Revisa tu correo',
+        'Te enviamos las instrucciones para restablecer tu contraseña. Abre el enlace en el teléfono donde tienes la app.',
+      );
     } catch (e) {
       Alert.alert('No se pudo enviar', e instanceof Error ? e.message : 'Error desconocido');
     } finally {

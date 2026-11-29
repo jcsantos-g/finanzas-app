@@ -1,3 +1,5 @@
+import { createURL } from 'expo-linking';
+
 import { supabase } from '@/lib/supabase';
 
 export async function signUp(email: string, password: string) {
@@ -15,8 +17,29 @@ export async function signOut() {
   if (error) throw error;
 }
 
-/** Envía el correo de recuperación. La URL de redirección se configura al armar el flujo completo. */
+/**
+ * Envía el correo de recuperación con un enlace que abre la pantalla "reset-password" de la app.
+ * La dirección debe estar permitida en Supabase (ver docs/database.md).
+ */
 export async function requestPasswordReset(email: string) {
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: createURL('reset-password'),
+  });
+  if (error) throw error;
+}
+
+/** Abre la sesión temporal del enlace de recuperación y devuelve el correo de la cuenta. */
+export async function startRecoverySession(accessToken: string, refreshToken: string): Promise<string> {
+  const { data, error } = await supabase.auth.setSession({
+    access_token: accessToken,
+    refresh_token: refreshToken,
+  });
+  if (error) throw error;
+  if (!data.user?.email) throw new Error('El enlace no es válido.');
+  return data.user.email;
+}
+
+export async function updatePassword(password: string) {
+  const { error } = await supabase.auth.updateUser({ password });
   if (error) throw error;
 }

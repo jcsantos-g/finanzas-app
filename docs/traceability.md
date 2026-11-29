@@ -7,7 +7,7 @@ Estados: ⬜ pendiente · 🟨 en progreso · ✅ terminado
 
 | Requerimiento | Descripción | Responsable | Ubicación | Estado |
 |---|---|---|---|---|
-| RF-01 | Autenticación (registro, login, logout, recuperar contraseña) | Integrante 1 | `src/features/auth`, `src/app/(auth)` | 🟨 pantallas base; falta pantalla para definir nueva contraseña |
+| RF-01 | Autenticación (registro, login, logout, recuperar contraseña) | Integrante 1 | `src/features/auth`, `src/app/(auth)`, `src/app/reset-password.tsx` | 🟨 pantalla de contraseña nueva implementada; falta permitir las direcciones en Supabase y probar con un correo real en teléfono (T-21) |
 | RF-02 | Gestión de ingresos | Integrante 2 | `src/features/transactions` | ✅ terminado; pruebas funcionales verificadas en Android |
 | RF-03 | Gestión de gastos | Integrante 2 | `src/features/transactions` | ✅ terminado; pruebas funcionales verificadas en Android |
 | RF-04 | Dashboard (menú de tarjetas + dinero disponible; decisión del equipo) | Integrante 1 | `src/features/dashboard` | ✅ |

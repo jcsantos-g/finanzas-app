@@ -33,6 +33,18 @@ npx supabase gen types typescript --project-id <ID_DEL_PROYECTO> > src/types/dat
 
 > Para desarrollar sin esperar confirmaciones por correo: Authentication → Providers → Email → desactivar *Confirm email*.
 
+## Recuperación de contraseña: direcciones permitidas
+
+El enlace del correo solo puede volver a la app si su dirección está en **Authentication → URL Configuration → Redirect URLs** (lo configura el Integrante 1):
+
+| Dónde se ejecuta | Dirección |
+|---|---|
+| App instalada (compilación) | `finanzasapp://reset-password` |
+| Expo Go | `exp://<IP de la computadora>:8081/--/reset-password` (la IP que muestra `npx expo start`) |
+| Web local | `http://localhost:8081/reset-password` |
+
+Conviene agregar direcciones exactas y evitar comodines amplios como `exp://**`: el enlace lleva la sesión de la cuenta. Quitar las de desarrollo antes de publicar. La dirección de Expo Go cambia si cambia la red.
+
 ## Las cuatro tablas
 
 | Tabla | Qué guarda | Equivalente en el documento de requerimientos |
