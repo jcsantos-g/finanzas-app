@@ -15,6 +15,7 @@ La base del equipo ya está creada en Supabase (la configuró el Integrante 1, q
 | `0003_dinero_disponible.sql` | Crea la función `dinero_disponible()` (RF-06). Ejecutar después de `0001` |
 | `0002_iconos_a_claves.sql` | **Solo si ya ejecutaste un `0001` antiguo** con emojis: los convierte en claves. Es seguro ejecutarlo de todos modos |
 | `0004_resolver_movimiento_recurrente.sql` | Crea la función transaccional para confirmar u omitir ingresos y gastos recurrentes (RF-05). Ejecutar después de `0001` |
+| `0005_presupuestos_categoria_de_gasto.sql` | Exige que la categoría de un presupuesto sea de gasto y del mismo usuario. Ejecutar después de `0001`. Aplicada en la base compartida el 2026-11-29 |
 
 ## Cómo aplicarlo
 
@@ -106,4 +107,4 @@ erDiagram
 
 - `0004_resolver_movimiento_recurrente.sql` ya está aplicada en la base compartida (2026-11-25); confirmar y omitir funcionan en la versión web y en Android.
 - No se puede borrar una programación con movimientos confirmados: `on delete set null` choca con el `check` que exige el vínculo cuando `origen = 'recurrente'` (según el SQL de `0001`; sin probar en la base). La app lo impide y sugiere pausarla.
-- Un presupuesto por categoría debería apuntar solo a categorías de tipo `gasto`; hoy solo lo valida la app.
+- `0005_presupuestos_categoria_de_gasto.sql`: el Integrante 1 la aplicó en la base compartida el 2026-11-29 y en web se siguen pudiendo crear, editar y eliminar presupuestos. Falta comprobar en la base que rechaza una categoría de ingresos o de otro usuario.

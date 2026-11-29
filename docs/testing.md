@@ -50,7 +50,7 @@ Ejecutar en un dispositivo real o emulador. Marcar con la fecha y el nombre de q
 | T-10 | Omitir recurrente | Omitir una ocurrencia | No se crea movimiento; avanza la fecha | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
 | T-11 | Doble confirmación | Tocar "confirmar" dos veces seguidas | Solo existe una transacción | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
 | T-12 | Fin de mes | Recurrente mensual el día 31 | En meses cortos cae en el último día | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
-| T-13 | Presupuesto | Gastar sobre un presupuesto por categoría | Muestra usado, restante y excedido | ⬜ | |
+| T-13 | Presupuesto | Gastar sobre un presupuesto por categoría | Muestra usado, restante y excedido | 🟨 pasa en web; falta teléfono | Claude Code (web) / 2026-11-29 |
 | T-14 | Reportes | Cambiar de mes | Totales, gráfico e historial corresponden al mes | 🟨 pasa en web; falta probar el historial en teléfono | Integrante 4 (Android, sin historial) / 2026-11-28; Claude Code (web) / 2026-11-29 |
 | T-15 | **Aislamiento (RLS)** | Con la cuenta A crear datos; entrar con la cuenta B | B no ve nada de A | ✅ | Juan Carlos Santos / 2026-11-25 |
 | T-16 | Dinero disponible | Registrar un ingreso y un gasto; volver al Dashboard | Muestra ingresos menos gastos; los recurrentes pendientes no cuentan | ✅ | Juan Carlos Santos / 2026-11-25 |
@@ -110,6 +110,21 @@ El 2026-11-26 Claude Code repitió en web la **versión final** (`0722bc6`):
 - La consola mostró un error `400` sin detalle de la petición; no se identificó su origen. Las acciones probadas dieron el resultado esperado.
 
 El 2026-11-26 Juan Carlos Santos probó la versión final en un **teléfono Android**: T-08 a T-12 y T-17, además de editar, pausar, reanudar, eliminar, el bloqueo al eliminar con confirmaciones y la revisión de la pantalla. Todo funcionó como se esperaba.
+
+### Presupuestos
+
+El 2026-11-29 Claude Code probó en la **versión web**, contra Supabase **sin la migración `0005` aplicada**:
+
+- Presupuesto general de 500 con 160 gastados: restante 340. Por categoría con el límite igual a lo gastado: restante 0, no excedido. Con doble clic se creó uno solo.
+- Con el general ya creado, la opción "General" queda deshabilitada.
+- Editar categoría y límite: el cambio se conserva al volver a entrar. Al pasar de una tarjeta a otra, el campo muestra el monto correcto.
+- Un gasto de 130 en la categoría: excedido 30 y el general sube a 290. Al eliminarlo, ambos se restauran.
+- Cambiar de mes cierra el formulario; un mes sin presupuestos muestra el estado vacío.
+- Eliminar: cancelar conserva el presupuesto y confirmar lo borra.
+
+Después de que el Integrante 1 aplicara `0005` (2026-11-29), se volvió a probar en web: crear uno por categoría, cambiarle categoría y límite, crear el general y eliminar ambos. Todo funcionó. No se comprobó que la base rechace una categoría no permitida.
+
+No se provocaron errores de Supabase ni el mensaje de presupuesto duplicado. **Falta probar en un teléfono o emulador.**
 
 ## Registro de errores
 

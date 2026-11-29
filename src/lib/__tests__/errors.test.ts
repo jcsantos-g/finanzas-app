@@ -1,4 +1,4 @@
-import { getErrorMessage } from '../errors';
+import { getErrorMessage } from '@/lib/errors';
 
 describe('getErrorMessage', () => {
   it('usa el mensaje de una instancia de Error', () => {
