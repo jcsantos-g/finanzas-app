@@ -2,6 +2,16 @@
 
 Responsable: Integrante 4 (con apoyo de todos). Se llena durante el desarrollo, no al final.
 
+## Resumen al 2026-11-29
+
+| Verificación | Resultado |
+|---|---|
+| `npm run check` en `develop` | Tipos y linter sin errores; 10 suites y 59 pruebas aprobadas |
+| Casos funcionales (T-01 a T-23) | 17 aprobados, 4 parciales y 2 sin ejecutar |
+| APK de Android | Generado e instalado en un Redmi 10 con Android 13, según el [PR #31](https://github.com/jcsantos-g/finanzas-app/pull/31) |
+
+Los casos de recurrentes aprobados son anteriores a la migración `0006` y están por repetirse.
+
 ## Pruebas automáticas
 
 ```bash
@@ -136,6 +146,10 @@ No se provocaron errores de Supabase ni el mensaje de presupuesto duplicado. **F
 El 2026-11-29 Claude Code probó en web, con direcciones ficticias y **sin correos ni cambios de contraseña**: enlace vencido, pantalla sin enlace, enlace que no es de recuperación y tokens falsos de recuperación. Cada caso mostró su mensaje y la sesión abierta se conservó. Las pruebas unitarias cubren la lectura del enlace.
 
 El 2026-11-29 Juan Carlos Santos probó en web con un correo real: llegó el enlace, definió la contraseña nueva y funcionó; con una contraseña equivocada no pudo entrar. En el primer intento apareció el aviso de enlace vencido y en el segundo funcionó; no se confirmó la causa. No consta que volviera a abrir el enlace ya usado. **Falta probar en un teléfono que el enlace abra la app.** En la web no se muestran las alertas de acceso; no se corrige porque el objetivo es la app móvil.
+
+### APK de Android
+
+Según el [PR #31](https://github.com/jcsantos-g/finanzas-app/pull/31), el Integrante 4 generó el APK con EAS, lo instaló en un Redmi 10 con Android 13 y las pruebas de ingresos, gastos, persistencia y reportes fueron satisfactorias. El PR no detalla qué casos de la tabla se ejecutaron, así que no cambia sus estados.
 
 ## Datos de ejemplo para validar reportes
 

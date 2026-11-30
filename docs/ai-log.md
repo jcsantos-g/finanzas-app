@@ -31,6 +31,7 @@ Objetivo del curso: evaluar la implementación de IA en el desarrollo. Cada inte
 | 2026-11-29 | 1 | Claude Code | Auditoría y correcciones de base de datos | Actualizar la auditoría y corregir el borrado de programaciones, las fechas al confirmar, los tipos y los pasos de instalación | _pendiente de calificar_ | El Integrante 1 aplicó la migración 0006; falta probarla desde la app | _pendiente_ |
 | 2026-11-29 | 1 | Claude Code | Correcciones de código de la auditoría | Mensajes de acceso en español, manejo de sesión, pantallas fuera de las rutas, selector compartido, colores y pruebas de servicios | _pendiente de calificar_ | Falta probar en teléfono | _pendiente_ |
 | 2026-11-29 | 1 | Claude Code | Documentación de cierre | Actualizar trazabilidad, plan de pruebas, registro de errores, datos de ejemplo y guías | _pendiente de calificar_ | _pendiente_ | _pendiente_ |
+| 2026-11-29 | 1 | Claude Code | Revisión de cierre | Revisar el estado del proyecto y el PR #31, corregir la contradicción sobre T-15 y resumir los resultados de las pruebas | _pendiente de calificar_ | La trazabilidad daba por probado el aislamiento entre usuarios cuando solo se había probado con categorías | _pendiente_ |
 
 ## Lecciones aprendidas
 
@@ -40,6 +41,7 @@ Agrega aquí patrones que funcionaron o fallaron (prompts efectivos, errores rec
 - **La IA conoce versiones anteriores de las herramientas.** TypeScript 6 dejó de cargar solo los tipos de Jest y hubo que declararlos. `AGENTS.md` pide consultar la documentación de la versión instalada.
 - **Las decisiones de diseño son del equipo.** Los emojis como íconos y los nombres en inglés en la base se cambiaron tras revisarlos.
 - **Una demostración sin explicación parece un error.** El primer catálogo tenía una carga permanente y botones sin respuesta.
+- **La documentación también se revisa.** La trazabilidad daba por probado más de lo que decía el plan de pruebas.
 - **Reglas escritas ayudan a la IA.** `CLAUDE.md` y `docs/components.md` dan el contexto para reutilizar componentes en lugar de duplicarlos.
 
 ## Reglas de uso de IA en el equipo

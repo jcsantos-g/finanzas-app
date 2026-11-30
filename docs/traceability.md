@@ -7,7 +7,7 @@ Estados: ⬜ pendiente · 🟨 en progreso · ✅ terminado
 
 | Requerimiento | Descripción | Responsable | Ubicación | Estado |
 |---|---|---|---|---|
-| RF-01 | Autenticación (registro, login, logout, recuperar contraseña) | Integrante 1 | `src/features/auth`, `src/app/(auth)`, `src/app/reset-password.tsx` | 🟨 pantalla de contraseña nueva implementada; el cambio con correo real funciona en web; falta permitir la dirección del teléfono en Supabase y probar que el enlace abra la app (T-21) |
+| RF-01 | Autenticación (registro, login, logout, recuperar contraseña) | Integrante 1 | `src/features/auth`, `src/app/(auth)`, `src/app/reset-password.tsx` | 🟨 pantalla de contraseña nueva implementada; el cambio con correo real funciona en web; la dirección de la app ya está permitida en Supabase; falta probar que el enlace abra la app (T-21) |
 | RF-02 | Gestión de ingresos | Integrante 2 | `src/features/transactions` | ✅ terminado; pruebas funcionales verificadas en Android |
 | RF-03 | Gestión de gastos | Integrante 2 | `src/features/transactions` | ✅ terminado; pruebas funcionales verificadas en Android |
 | RF-04 | Dashboard (menú de tarjetas + dinero disponible; decisión del equipo) | Integrante 1 | `src/features/dashboard` | ✅ |
@@ -20,7 +20,7 @@ Estados: ⬜ pendiente · 🟨 en progreso · ✅ terminado
 
 | Regla | Cómo se garantiza | Estado |
 |---|---|---|
-| RN-01 / RN-14 Aislamiento por usuario | RLS en `supabase/migrations/0001_init.sql` | ✅ probado con 2 cuentas (T-15) |
+| RN-01 / RN-14 Aislamiento por usuario | RLS en `supabase/migrations/0001_init.sql` | 🟨 RLS implementado; probado con 2 cuentas en categorías; falta el resto (T-15) |
 | RN-02 Monto > 0 | `validators.ts` + validación del servicio + check SQL | ✅ implementación y validación funcional verificadas en Android (T-05) |
 | RN-03 Estructura única de movimientos | Tabla `movimientos` con `tipo` | ✅ |
 | RN-05 / RN-11 Pendientes no afectan cálculos | Saldo, presupuestos y reportes calculan solo desde `movimientos` | 🟨 saldo probado (T-16); en presupuestos y reportes consta en el código, falta la prueba funcional (T-23) |
@@ -36,5 +36,5 @@ Estados: ⬜ pendiente · 🟨 en progreso · ✅ terminado
 - [ ] Pendientes no afectan cálculos
 - [ ] Presupuestos y su consumo
 - [ ] Reportes por mes
-- [x] Datos aislados entre usuarios (categorías; repetir cuando haya movimientos, presupuestos y recurrentes)
+- [ ] Datos aislados entre usuarios (probado en categorías; falta en movimientos, presupuestos y recurrentes)
 - [ ] Funciona en un dispositivo móvil (versión final)
