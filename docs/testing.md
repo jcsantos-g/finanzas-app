@@ -7,10 +7,10 @@ Responsable: Integrante 4 (con apoyo de todos). Se llena durante el desarrollo, 
 | Verificación | Resultado |
 |---|---|
 | `npm run check` en `develop` | Tipos y linter sin errores; 10 suites y 59 pruebas aprobadas |
-| Casos funcionales (T-01 a T-23) | 17 aprobados, 4 parciales y 2 sin ejecutar |
+| Casos funcionales (T-01 a T-23) | 23 de 23 aprobados |
 | APK de Android | Generado e instalado en un Redmi 10 con Android 13, según el [PR #31](https://github.com/jcsantos-g/finanzas-app/pull/31) |
 
-Los casos de recurrentes aprobados son anteriores a la migración `0006` y están por repetirse.
+El 2026-11-29 el Integrante 1 hizo en el teléfono la [ronda final](#ronda-final-en-teléfono) y reportó que todo funcionó.
 
 ## Pruebas automáticas
 
@@ -55,22 +55,28 @@ Ejecutar en un dispositivo real o emulador. Marcar con la fecha y el nombre de q
 | T-05 | Monto inválido | Intentar registrar ingresos y gastos con monto 0; comprobar que el teclado numérico no permite introducir negativos | Se bloquea el guardado de montos no positivos; el servicio también valida que el monto sea mayor que cero | ✅ | Integrante 2 / 2026-11-28 (Android) |
 | T-06 | Crear gasto | Registrar gasto válido | Aparece en la lista y baja el dinero disponible | ✅ | Integrante 2 / 2026-11-28 (Android) |
 | T-07 | Editar / eliminar | Modificar y borrar un movimiento | Los totales se actualizan | ✅ | Integrante 2 / 2026-11-28 (Android) |
-| T-08 | Recurrente pendiente | Programar un gasto con fecha de hoy | Aparece pendiente y NO afecta el saldo | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
-| T-09 | Confirmar recurrente | Confirmar con otro monto | Se crea el movimiento real y avanza la fecha | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
-| T-10 | Omitir recurrente | Omitir una ocurrencia | No se crea movimiento; avanza la fecha | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
-| T-11 | Doble confirmación | Tocar "confirmar" dos veces seguidas | Solo existe una transacción | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
-| T-12 | Fin de mes | Recurrente mensual el día 31 | En meses cortos cae en el último día | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
-| T-13 | Presupuesto | Gastar sobre un presupuesto por categoría | Muestra usado, restante y excedido | 🟨 pasa en web; falta teléfono | Claude Code (web) / 2026-11-29 |
-| T-14 | Reportes | Cambiar de mes | Totales, gráfico e historial corresponden al mes | 🟨 pasa en web; falta probar el historial en teléfono | Integrante 4 (Android, sin historial) / 2026-11-28; Claude Code (web) / 2026-11-29 |
-| T-15 | **Aislamiento (RLS)** | Con la cuenta A crear categorías, movimientos, recurrentes y presupuestos; entrar con la cuenta B | B no ve nada de A | 🟨 probado con categorías; falta repetir con el resto | Juan Carlos Santos / 2026-11-25 (categorías) |
+| T-08 | Recurrente pendiente | Programar un gasto con fecha de hoy | Aparece pendiente y NO afecta el saldo | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26; Juan Carlos Santos (teléfono) / 2026-11-29 |
+| T-09 | Confirmar recurrente | Confirmar con otro monto | Se crea el movimiento real y avanza la fecha | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26; Juan Carlos Santos (teléfono) / 2026-11-29 |
+| T-10 | Omitir recurrente | Omitir una ocurrencia | No se crea movimiento; avanza la fecha | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26; Juan Carlos Santos (teléfono) / 2026-11-29 |
+| T-11 | Doble confirmación | Tocar "confirmar" dos veces seguidas | Solo existe una transacción | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26; Juan Carlos Santos (teléfono) / 2026-11-29 |
+| T-12 | Fin de mes | Recurrente mensual el día 31 | En meses cortos cae en el último día | ✅ | Claude Code / 2026-11-25; «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26; Juan Carlos Santos (teléfono) / 2026-11-29 |
+| T-13 | Presupuesto | Gastar sobre un presupuesto por categoría | Muestra usado, restante y excedido | ✅ | Claude Code (web) / 2026-11-29; Juan Carlos Santos (teléfono) / 2026-11-29 |
+| T-14 | Reportes | Cambiar de mes | Totales, gráfico e historial corresponden al mes | ✅ | Integrante 4 (Android, sin historial) / 2026-11-28; Claude Code (web) / 2026-11-29; Juan Carlos Santos (teléfono) / 2026-11-29 |
+| T-15 | **Aislamiento (RLS)** | Con la cuenta A crear categorías, movimientos, recurrentes y presupuestos; entrar con la cuenta B | B no ve nada de A | ✅ | Juan Carlos Santos / 2026-11-25 (categorías); Juan Carlos Santos (teléfono) / 2026-11-29 |
 | T-16 | Dinero disponible | Registrar un ingreso y un gasto; volver al Dashboard | Muestra ingresos menos gastos; los recurrentes pendientes no cuentan | ✅ | Juan Carlos Santos / 2026-11-25 |
 | T-17 | Ingreso recurrente | Programar y confirmar un ingreso recurrente vencido | Se crea un ingreso real y aumenta el dinero disponible | ✅ | «Usuario» (sin identificar) / 2026-11-26; Claude Code / 2026-11-26; Juan Carlos Santos (Android) / 2026-11-26 |
 | T-18 | Crear ingreso | Registrar ingreso válido | Aparece en la lista y aumenta el dinero disponible | ✅ | Integrante 2 / 2026-11-28 (Android) |
 | T-19 | Fecha futura | Intentar registrar y editar un ingreso y un gasto con fecha posterior a hoy | No permite guardar y muestra un mensaje indicando que la fecha no puede ser futura | ✅ | Integrante 2 / 2026-11-28 (Android) |
 | T-20 | Editar / eliminar recurrente confirmado | Confirmar una ocurrencia recurrente; editar y después eliminar el movimiento confirmado | Permite editar y eliminar el movimiento real; conserva la programación y no altera el tipo ni el vínculo recurrente al editar | ✅ | Integrante 2 / 2026-11-28 (Android) |
-| T-21 | Recuperar contraseña | Pedir el correo, abrir el enlace en el teléfono y guardar una contraseña nueva; abrir el mismo enlace otra vez | La app abre la pantalla, permite entrar con la contraseña nueva y avisa que el enlace usado ya no sirve | 🟨 el cambio funciona en web; falta teléfono | Juan Carlos Santos (web) / 2026-11-29 |
-| T-22 | Borrar programación confirmada | Confirmar una ocurrencia, eliminar la programación y luego editar y eliminar el movimiento conservado | La programación se borra; el movimiento se conserva y se puede editar y eliminar | ⬜ requiere `0006` | |
-| T-23 | Pendientes en presupuestos y reportes | Dejar un gasto recurrente pendiente y revisar presupuestos y reportes del mes | No cambia lo usado ni los totales hasta confirmarlo | ⬜ | |
+| T-21 | Recuperar contraseña | Pedir el correo, abrir el enlace en el teléfono y guardar una contraseña nueva; abrir el mismo enlace otra vez | La app abre la pantalla, permite entrar con la contraseña nueva y avisa que el enlace usado ya no sirve | ✅ | Juan Carlos Santos (web) / 2026-11-29; Juan Carlos Santos (teléfono) / 2026-11-29 |
+| T-22 | Borrar programación confirmada | Confirmar una ocurrencia, eliminar la programación y luego editar y eliminar el movimiento conservado | La programación se borra; el movimiento se conserva y se puede editar y eliminar | ✅ | Juan Carlos Santos (teléfono) / 2026-11-29 |
+| T-23 | Pendientes en presupuestos y reportes | Dejar un gasto recurrente pendiente y revisar presupuestos y reportes del mes | No cambia lo usado ni los totales hasta confirmarlo | ✅ | Juan Carlos Santos (teléfono) / 2026-11-29 |
+
+### Ronda final en teléfono
+
+El 2026-11-29 Juan Carlos Santos probó en su teléfono y reportó que todo funcionó. La ronda cubrió T-08 a T-15 y T-21 a T-23, además del mensaje en español al entrar con una contraseña incorrecta. T-17 no estaba como caso aparte; su última prueba en Android es del 2026-11-26.
+
+Las notas con fecha de las secciones siguientes describen lo que faltaba en ese momento.
 
 ### Reportes: comprobaciones visuales en navegador
 
@@ -202,8 +208,8 @@ Errores anotados durante el desarrollo. «Corregido» no implica que ya se haya 
 | E-07 | Al editar un presupuesto no se guardaba el cambio de categoría | Presupuestos | Revisión del Integrante 1 | Corregido |
 | E-08 | El nombre del mes salía como "Noviembre De 2026" | Reportes | Claude Code | Corregido |
 | E-09 | La base aceptaba presupuestos con categorías de ingreso o ajenas | Base de datos | Auditoría | Corregido con `0005`; falta comprobar el rechazo |
-| E-10 | No se podía borrar una programación con movimientos confirmados | Base de datos | Auditoría | Corregido con `0006`; falta probar (T-22) |
+| E-10 | No se podía borrar una programación con movimientos confirmados | Base de datos | Auditoría | Corregido con `0006`; probado en teléfono (T-22) |
 | E-11 | La base permitía confirmar u omitir antes de la fecha y aceptaba fechas reales futuras | Base de datos | Auditoría | Corregido con `0006`; falta probar |
-| E-12 | Los errores de acceso se mostraban en inglés | Acceso | Auditoría | Corregido; falta probar en teléfono |
+| E-12 | Los errores de acceso se mostraban en inglés | Acceso | Auditoría | Corregido; probado en teléfono |
 | E-13 | La app podía quedarse cargando si fallaba la recuperación de la sesión | Acceso | Auditoría | Corregido; solo revisado en código |
-| E-14 | El enlace de recuperación llevó a `localhost` al intentar probarlo con Expo Go | Acceso | Juan Carlos Santos | Pendiente; se probará con el APK |
+| E-14 | El enlace de recuperación llevó a `localhost` al intentar probarlo con Expo Go | Acceso | Juan Carlos Santos | Resuelto; el enlace abre la app en el teléfono (T-21) |
