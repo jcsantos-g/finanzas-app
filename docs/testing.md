@@ -193,6 +193,8 @@ rollback;
 
 Resultado esperado: un error que nombra `presupuestos_categoria_de_gasto_fkey`. Si termina sin error, la regla no se está aplicando.
 
+El 2026-11-29 Juan Carlos Santos la ejecutó y la base rechazó el registro con el error `23503`, que nombra `presupuestos_categoria_de_gasto_fkey`: la regla se está aplicando.
+
 ## Registro de errores
 
 Errores anotados durante el desarrollo. «Corregido» no implica que ya se haya probado en teléfono: eso consta en los casos de arriba.
@@ -207,7 +209,7 @@ Errores anotados durante el desarrollo. «Corregido» no implica que ya se haya 
 | E-06 | Se podían registrar movimientos reales con fecha futura | Movimientos | Revisión del Integrante 1 | Corregido |
 | E-07 | Al editar un presupuesto no se guardaba el cambio de categoría | Presupuestos | Revisión del Integrante 1 | Corregido |
 | E-08 | El nombre del mes salía como "Noviembre De 2026" | Reportes | Claude Code | Corregido |
-| E-09 | La base aceptaba presupuestos con categorías de ingreso o ajenas | Base de datos | Auditoría | Corregido con `0005`; falta comprobar el rechazo |
+| E-09 | La base aceptaba presupuestos con categorías de ingreso o ajenas | Base de datos | Auditoría | Corregido con `0005`; rechazo comprobado en la base |
 | E-10 | No se podía borrar una programación con movimientos confirmados | Base de datos | Auditoría | Corregido con `0006`; probado en teléfono (T-22) |
 | E-11 | La base permitía confirmar u omitir antes de la fecha y aceptaba fechas reales futuras | Base de datos | Auditoría | Corregido con `0006`; falta probar |
 | E-12 | Los errores de acceso se mostraban en inglés | Acceso | Auditoría | Corregido; probado en teléfono |
