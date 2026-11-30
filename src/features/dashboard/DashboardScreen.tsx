@@ -14,7 +14,6 @@ const ITEMS: { title: string; icon: IconName; href: Href }[] = [
   { title: 'Presupuestos', icon: 'target', href: '/budgets' },
   { title: 'Reportes', icon: 'chart-pie', href: '/reports' },
   { title: 'Perfil', icon: 'account-circle', href: '/profile' },
-  // { title: 'Escanear ticket', icon: 'camera', href: '/scan' }, // funcionalidad adicional (IA)
 ];
 
 export function DashboardScreen() {

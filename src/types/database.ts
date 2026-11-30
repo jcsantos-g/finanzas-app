@@ -1,5 +1,5 @@
 /**
- * Tipos de la base de datos (provisionales, escritos a mano; reflejan supabase/migrations/0001_init.sql).
+ * Tipos de la base de datos (provisionales, escritos a mano; reflejan supabase/migrations/).
  * Los nombres de tablas, columnas y valores están en español, igual que en la base de datos.
  * Cuando exista la base en Supabase, se pueden regenerar con:
  *   npx supabase gen types typescript --project-id <ID> > src/types/database.ts
@@ -10,17 +10,19 @@ export type TipoMovimiento = 'ingreso' | 'gasto';
 export type OrigenMovimiento = 'manual' | 'recurrente' | 'ia';
 export type Frecuencia = 'semanal' | 'quincenal' | 'mensual';
 
+// Las filas deben ser `type`: con `interface`, Supabase tipa las tablas como `never`.
+
 /** Tabla `categorias`. */
-export interface Categoria {
+export type Categoria = {
   id: string;
   usuario_id: string;
   nombre: string;
   tipo: TipoMovimiento;
   icono: string | null;
-}
+};
 
 /** Tabla `movimientos`: ingresos y gastos que realmente ocurrieron. */
-export interface Movimiento {
+export type Movimiento = {
   id: string;
   usuario_id: string;
   categoria_id: string;
@@ -34,10 +36,10 @@ export interface Movimiento {
   fecha_programada: string | null; // YYYY-MM-DD
   creado_en: string;
   actualizado_en: string;
-}
+};
 
 /** Tabla `movimientos_recurrentes`: programaciones que se repiten. */
-export interface MovimientoRecurrente {
+export type MovimientoRecurrente = {
   id: string;
   usuario_id: string;
   categoria_id: string;
@@ -50,17 +52,17 @@ export interface MovimientoRecurrente {
   activo: boolean;
   creado_en: string;
   actualizado_en: string;
-}
+};
 
 /** Tabla `presupuestos`. `categoria_id` es null para el presupuesto general del mes. */
-export interface Presupuesto {
+export type Presupuesto = {
   id: string;
   usuario_id: string;
   categoria_id: string | null;
   monto_limite: number;
   mes: string; // YYYY-MM-01
   creado_en: string;
-}
+};
 
 type Insertar<T, Opcionales extends keyof T> = Omit<T, Opcionales> & Partial<Pick<T, Opcionales>>;
 
@@ -69,7 +71,7 @@ export interface Database {
     Tables: {
       categorias: {
         Row: Categoria;
-        Insert: Insertar<Categoria, 'id' | 'icono'>;
+        Insert: Insertar<Categoria, 'id' | 'usuario_id' | 'icono'>;
         Update: Partial<Categoria>;
         Relationships: [];
       };
@@ -78,6 +80,7 @@ export interface Database {
         Insert: Insertar<
           Movimiento,
           | 'id'
+          | 'usuario_id'
           | 'descripcion'
           | 'establecimiento'
           | 'origen'
@@ -93,14 +96,14 @@ export interface Database {
         Row: MovimientoRecurrente;
         Insert: Insertar<
           MovimientoRecurrente,
-          'id' | 'descripcion' | 'activo' | 'creado_en' | 'actualizado_en'
+          'id' | 'usuario_id' | 'descripcion' | 'activo' | 'creado_en' | 'actualizado_en'
         >;
         Update: Partial<MovimientoRecurrente>;
         Relationships: [];
       };
       presupuestos: {
         Row: Presupuesto;
-        Insert: Insertar<Presupuesto, 'id' | 'creado_en'>;
+        Insert: Insertar<Presupuesto, 'id' | 'usuario_id' | 'creado_en'>;
         Update: Partial<Presupuesto>;
         Relationships: [];
       };
@@ -111,6 +114,18 @@ export interface Database {
       dinero_disponible: {
         Args: Record<string, never>;
         Returns: number;
+      };
+      /** Confirma u omite una ocurrencia (ingreso o gasto) y avanza su fecha de forma atómica (0004). */
+      resolver_movimiento_recurrente: {
+        Args: {
+          p_accion: 'confirmar' | 'omitir';
+          p_fecha_programada: string;
+          p_fecha_real: string | null;
+          p_monto: number | null;
+          p_movimiento_recurrente_id: string;
+          p_proxima_fecha: string;
+        };
+        Returns: string;
       };
     };
     Enums: Record<string, never>;

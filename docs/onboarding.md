@@ -34,6 +34,8 @@ npm install
 npx expo start
 ```
 
+En PowerShell, si Windows bloquea `npx` por la política de scripts, usa `npx.cmd expo start`.
+
 Escanea el código QR con Expo Go. Desde Perfil → "Ver catálogo de componentes" puedes ver todos los componentes disponibles.
 
 Si Expo Go avisa que la versión no es compatible, actualízalo desde la tienda (el proyecto usa Expo SDK 58). Si el teléfono no conecta, usa `npx expo start --tunnel`.

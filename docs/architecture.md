@@ -30,8 +30,9 @@ Si mañana cambia la base de datos, solo se modifican los servicios.
 
 `src/app/_layout.tsx` consulta la sesión (`AuthProvider`) y usa `Stack.Protected`:
 
-- **Sin sesión** → solo existe el grupo `(auth)`: login, registro, recuperar contraseña.
-- **Con sesión** → solo existe el grupo `(app)`: Dashboard y módulos.
+- **Sin sesión** → está disponible el grupo `(auth)`: login, registro, recuperar contraseña.
+- **Con sesión** → está disponible el grupo `(app)`: Dashboard y módulos.
+- `reset-password` está disponible con o sin sesión, porque el enlace de recuperación abre una sesión temporal.
 
 Los paréntesis `(auth)` y `(app)` son *grupos de rutas*: organizan archivos sin aparecer en la URL.
 
@@ -50,11 +51,13 @@ Los paréntesis `(auth)` y `(app)` son *grupos de rutas*: organizan archivos sin
 | RN-02 monto > 0 | `lib/validators.ts` (formulario) + `check` en SQL |
 | RN-09 / RN-10 siguiente fecha recurrente | `lib/dates.ts` → `addInterval` (con pruebas unitarias) |
 | Anti-duplicados al confirmar | Índice único en SQL |
+| Confirmar u omitir en una sola operación | Función `resolver_movimiento_recurrente` (`0004`, `0006`) |
+| Dinero disponible | Función `dinero_disponible` (`0003`) |
 | RN-14 aislamiento entre usuarios | RLS en SQL |
 
 ## Pruebas
 
-- `npm test` ejecuta pruebas unitarias (Jest) de la lógica pura: `src/lib/__tests__/`.
+- `npm test` ejecuta las pruebas unitarias (Jest) de las carpetas `__tests__`: utilidades, cálculos y servicios.
 - `npm run check` ejecuta tipos + linter + pruebas, igual que la integración continua.
 - Las pruebas funcionales de pantallas (Integrante 4) se documentan en `docs/testing.md`.
 

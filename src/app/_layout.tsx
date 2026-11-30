@@ -24,6 +24,8 @@ function RootStack() {
       <Stack.Protected guard={!session}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
+      {/* Disponible con o sin sesión: el enlace de recuperación abre una sesión temporal. */}
+      <Stack.Screen name="reset-password" />
     </Stack>
   );
 }

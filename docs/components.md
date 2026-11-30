@@ -12,6 +12,7 @@ Para verlos funcionando: abre la app en modo desarrollo → Perfil → "Ver cat�
 |---|---|---|
 | `ScreenContainer` | Contenedor de pantalla (área segura, fondo del tema, padding) | `scroll?` |
 | `Button` | Botón de acción | `label`, `onPress`, `variant?: 'primary' \| 'secondary' \| 'danger'`, `loading?`, `disabled?` |
+| `OptionSelector` | Elegir una entre pocas opciones, como botones | `label`, `options: { value, label }[]`, `value`, `onChange(value)` |
 | `TextField` | Campo de texto con etiqueta y error | `label`, `value`, `onChangeText`, `error?` + props de `TextInput` |
 | `MoneyInput` | Campo de monto; entrega `number \| null` | `label?`, `value: number \| null`, `onChange`, `error?` |
 | `DatePickerField` | Fecha con flechas ‹ › y atajos Hoy / Ayer | `label?`, `value: 'YYYY-MM-DD'`, `onChange` |
@@ -66,6 +67,7 @@ Se pueden ver todas en el catálogo de la app (Perfil → "Ver catálogo de comp
 | `isPositiveAmount(n)` | `validators.ts` | Valida RN-02 (monto > 0) |
 | `parseAmount(text)` | `validators.ts` | `"1,250.50"` → `1250.5` o `null` |
 | `isValidEmail(text)` | `validators.ts` | Formato básico de correo |
+| `getErrorMessage(error, fallback?)` | `errors.ts` | Mensaje de un error; los de Supabase no siempre son instancias de `Error` |
 
 ## Datos compartidos (`src/features/categories/`)
 

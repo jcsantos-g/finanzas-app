@@ -57,4 +57,9 @@ export const Palette = {
   danger: '#DC2626',
   success: '#16A34A',
   warning: '#D97706',
+  /** Texto sobre un color de acento. */
+  onAccent: '#FFFFFF',
+  /** Fondo y texto de los botones secundarios. */
+  neutral: '#E5E7EB',
+  onNeutral: '#111827',
 } as const;

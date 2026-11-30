@@ -1,6 +1,6 @@
-import { PlaceholderScreen } from '@/components/ui';
 
-// Integrante 2: formulario unificado de registrar/editar (recibe ?id=... y ?type=...)
+import { TransactionFormScreen } from '@/features/transactions/TransactionFormScreen';
+
 export default function TransactionFormRoute() {
-  return <PlaceholderScreen title="Registrar movimiento" owner="Integrante 2" />;
+  return <TransactionFormScreen />;
 }

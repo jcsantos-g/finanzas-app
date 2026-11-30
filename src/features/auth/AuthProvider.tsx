@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { supabase } from '@/lib/supabase';
+import { getCurrentSession, subscribeToSession } from './service';
 
 type AuthState = { session: Session | null; loading: boolean };
 
@@ -11,9 +11,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ session: null, loading: true });
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setState({ session: data.session, loading: false }));
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setState({ session, loading: false }));
-    return () => data.subscription.unsubscribe();
+    getCurrentSession()
+      .then((session) => setState({ session, loading: false }))
+      // Si no se puede recuperar la sesión, se pide iniciar sesión en vez de quedarse cargando.
+      .catch(() => setState({ session: null, loading: false }));
+    return subscribeToSession((session) => setState({ session, loading: false }));
   }, []);
 
   return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>;

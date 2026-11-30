@@ -1,23 +1,162 @@
+
+import { todayIso } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
+import { isPositiveAmount } from '@/lib/validators';
 import type { Movimiento, TipoMovimiento } from '@/types/database';
 
-/**
- * Ejemplo del patrón de servicios: todo acceso a datos vive en service.ts,
- * las pantallas nunca llaman a Supabase directamente.
- * Integrante 2: amplía este archivo (crear, editar, eliminar).
- */
+export type TransactionInput = {
+  tipo: TipoMovimiento;
+  categoria_id: string;
+  monto: number;
+  /** Fecha del movimiento en formato YYYY-MM-DD. */
+  fecha: string;
+  descripcion?: string | null;
+};
 
+function validateTransactionInput(input: TransactionInput): void {
+  if (!isPositiveAmount(input.monto)) {
+    throw new Error('El monto debe ser mayor que cero.');
+  }
+
+  if (input.fecha > todayIso()) {
+    throw new Error('La fecha del movimiento no puede ser futura.');
+  }
+}
+
+/** Obtiene los movimientos del usuario, ordenados por fecha. */
 export async function listTransactions(params: {
   tipo?: TipoMovimiento;
-  desde?: string; // YYYY-MM-DD
-  hasta?: string; // YYYY-MM-DD
-}): Promise<Movimiento[]> {
-  let query = supabase.from('movimientos').select('*').order('fecha', { ascending: false });
+  desde?: string;
+  hasta?: string;
+} = {}): Promise<Movimiento[]> {
+  let query = supabase
+    .from('movimientos')
+    .select('*')
+    .order('fecha', { ascending: false });
+
   if (params.tipo) query = query.eq('tipo', params.tipo);
   if (params.desde) query = query.gte('fecha', params.desde);
   if (params.hasta) query = query.lte('fecha', params.hasta);
 
   const { data, error } = await query;
+
   if (error) throw error;
+
   return data;
+}
+
+/** Obtiene un movimiento específico. */
+export async function getTransaction(id: string): Promise<Movimiento> {
+  const { data, error } = await supabase
+    .from('movimientos')
+    .select('*')
+    .eq('id', id)
+    .single();
+
+  if (error) throw error;
+
+  return data;
+}
+
+/** Registra un nuevo ingreso o gasto manual. */
+export async function createTransaction(
+  input: TransactionInput,
+): Promise<Movimiento> {
+  validateTransactionInput(input);
+
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+
+  if (authError) throw authError;
+  if (!authData.user) {
+    throw new Error('Debes iniciar sesión para registrar movimientos.');
+  }
+
+  const { data, error } = await supabase
+    .from('movimientos')
+    .insert({
+      usuario_id: authData.user.id,
+      tipo: input.tipo,
+      categoria_id: input.categoria_id,
+      monto: input.monto,
+      fecha: input.fecha,
+      descripcion: input.descripcion?.trim() || null,
+      origen: 'manual',
+    })
+    .select('*')
+    .single();
+
+  if (error) throw error;
+
+  return data;
+}
+
+/**
+ * Se pueden modificar los movimientos manuales y los recurrentes confirmados, aunque su
+ * programación ya se haya borrado. Los creados con IA permanecen protegidos.
+ */
+export function isEditableTransaction(transaction: Pick<Movimiento, 'origen'>): boolean {
+  return transaction.origen !== 'ia';
+}
+
+async function getEditableTransaction(id: string): Promise<Movimiento> {
+  const transaction = await getTransaction(id);
+
+  if (!isEditableTransaction(transaction)) {
+    throw new Error(
+      'Este movimiento no puede modificarse desde este módulo.',
+    );
+  }
+
+  return transaction;
+}
+
+/** Actualiza un movimiento sin alterar su tipo ni su relación de origen. */
+export async function updateTransaction(
+  id: string,
+  input: TransactionInput,
+): Promise<Movimiento> {
+  validateTransactionInput(input);
+
+  const transaction = await getEditableTransaction(id);
+
+  if (input.tipo !== transaction.tipo) {
+    throw new Error('No se puede cambiar el tipo de un movimiento existente.');
+  }
+
+  const { data, error } = await supabase
+    .from('movimientos')
+    .update({
+      categoria_id: input.categoria_id,
+      monto: input.monto,
+      fecha: input.fecha,
+      ...(input.descripcion !== undefined
+        ? { descripcion: input.descripcion?.trim() || null }
+        : {}),
+    })
+    .eq('id', id)
+    .select('*')
+    .single();
+
+  if (error) throw error;
+
+  return data;
+}
+
+/** Elimina un movimiento manual o recurrente confirmado. */
+export async function deleteTransaction(id: string): Promise<void> {
+  await getEditableTransaction(id);
+
+  const { data, error } = await supabase
+    .from('movimientos')
+    .delete()
+    .eq('id', id)
+    .select('id');
+
+  if (error) throw error;
+
+  if (!data || data.length === 0) {
+    throw new Error(
+      'No se encontró el movimiento o no tienes permiso para eliminarlo.',
+    );
+  }
 }

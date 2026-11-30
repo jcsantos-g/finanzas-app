@@ -1,6 +1,6 @@
 # Base de datos
 
-El esquema completo está en [`supabase/migrations/0001_init.sql`](../supabase/migrations/0001_init.sql). Todo está en **español** (tablas, columnas y valores) y el propio script explica cada elemento con comentarios, además de dejar una descripción guardada en la base (`COMMENT ON`) que se ve en el panel de Supabase.
+El esquema base está en [`supabase/migrations/0001_init.sql`](../supabase/migrations/0001_init.sql) y las migraciones siguientes lo completan. Todo está en **español** (tablas, columnas y valores) y el propio script explica cada elemento con comentarios, además de dejar una descripción guardada en la base (`COMMENT ON`) que se ve en el panel de Supabase.
 Este documento resume **qué hace y por qué**, para poder defenderlo en la presentación.
 
 ## Estado
@@ -12,16 +12,19 @@ La base del equipo ya está creada en Supabase (la configuró el Integrante 1, q
 | Archivo | Qué hace |
 |---|---|
 | `0001_init.sql` | Crea todo el esquema. Ejecutar una sola vez en un proyecto vacío |
-| `0003_dinero_disponible.sql` | Crea la función `dinero_disponible()` (RF-06). Ejecutar después de `0001` |
 | `0002_iconos_a_claves.sql` | **Solo si ya ejecutaste un `0001` antiguo** con emojis: los convierte en claves. Es seguro ejecutarlo de todos modos |
+| `0003_dinero_disponible.sql` | Crea la función `dinero_disponible()` (RF-06). Ejecutar después de `0001` |
+| `0004_resolver_movimiento_recurrente.sql` | Crea la función transaccional para confirmar u omitir ingresos y gastos recurrentes (RF-05). Ejecutar después de `0001` |
+| `0005_presupuestos_categoria_de_gasto.sql` | Exige que la categoría de un presupuesto sea de gasto y del mismo usuario. Ejecutar después de `0001`. Aplicada en la base compartida el 2026-11-29 |
+| `0006_recurrentes_borrado_y_fechas.sql` | Permite borrar una programación conservando sus movimientos y valida las fechas al confirmar u omitir. Ejecutar después de `0004`. Aplicada en la base compartida el 2026-11-29 |
 
 ## Cómo aplicarlo
 
 1. Crea un proyecto en [supabase.com](https://supabase.com).
-2. Abre **SQL Editor** → *New query*, pega el contenido de `0001_init.sql` y ejecútalo (*Run*).
+2. Abre **SQL Editor** → *New query* y ejecuta (*Run*) cada archivo por separado, en este orden: `0001`, `0003`, `0004`, `0005` y `0006`. `0002` no hace falta en una base nueva.
 3. Copia la URL y la *anon key* (Project Settings → API) a tu archivo `.env`.
 4. Verifica en **Table Editor** que existen las cuatro tablas y que cada una muestra su descripción.
-5. Si el script falla a la mitad, usa el bloque **REINICIO** del final del archivo y vuelve a ejecutarlo.
+5. Si `0001` falla a la mitad, usa el bloque **REINICIO** del final del archivo y vuelve a ejecutarlo.
 
 Cuando cambie el esquema, se pueden regenerar los tipos de TypeScript:
 
@@ -30,6 +33,18 @@ npx supabase gen types typescript --project-id <ID_DEL_PROYECTO> > src/types/dat
 ```
 
 > Para desarrollar sin esperar confirmaciones por correo: Authentication → Providers → Email → desactivar *Confirm email*.
+
+## Recuperación de contraseña: direcciones permitidas
+
+El enlace del correo solo puede volver a la app si su dirección está en **Authentication → URL Configuration → Redirect URLs** (lo configura el Integrante 1):
+
+| Dónde se ejecuta | Dirección |
+|---|---|
+| App instalada (compilación) | `finanzasapp://reset-password` |
+| Expo Go | `exp://<IP de la computadora>:8081/--/reset-password` (la IP que muestra `npx expo start`) |
+| Web local | `http://localhost:8081/reset-password` |
+
+Conviene agregar direcciones exactas y evitar comodines amplios como `exp://**`: el enlace lleva la sesión de la cuenta. Quitar las de desarrollo antes de publicar. La dirección de Expo Go cambia si cambia la red.
 
 ## Las cuatro tablas
 
@@ -95,13 +110,14 @@ erDiagram
 | `check (monto > 0)` | RN-02 también se exige en la base, no solo en el formulario |
 | Llave foránea compuesta `(categoria_id, usuario_id, tipo)` | Impide usar la categoría de otro usuario o poner un gasto en una categoría de ingresos |
 | Índice único `(movimiento_recurrente_id, fecha_programada)` | Evita duplicar la misma ocurrencia aunque el usuario toque "confirmar" dos veces |
-| `check (origen <> 'recurrente' or ...)` | Un movimiento de origen recurrente siempre dice de qué programación viene |
+| `check (origen <> 'recurrente' or fecha_programada is not null)` (`0006`) | Un movimiento recurrente conserva su fecha programada. El vínculo queda vacío si se borra la programación |
 | Presupuesto: `mes` siempre día 1 + dos índices únicos | Un presupuesto general y uno por categoría por mes; `NULL` no se compara bien en `unique`, por eso son dos índices parciales |
 | `numeric(12,2)` y no `float` | Los `float` acumulan errores de redondeo con dinero |
 | Movimientos sin `on delete cascade` hacia categorías | No se puede borrar una categoría que ya tiene movimientos. Al borrar un usuario se elimina todo en cascada |
 | Totales y saldo **no se guardan** | Se calculan desde `movimientos`, así nunca quedan desactualizados |
 
-## Pendiente (a coordinar con el Integrante 3)
+## Pendiente (a coordinar con el Integrante 1)
 
-- La confirmación/omisión de recurrentes puede implementarse en el cliente (insertar el movimiento y actualizar `proxima_fecha`) o como función SQL (RPC) para que sea atómica. Si se hace en el cliente, la restricción única ya protege contra duplicados, pero un fallo entre los dos pasos dejaría la fecha sin avanzar.
-- Un presupuesto por categoría debería apuntar solo a categorías de tipo `gasto`; hoy solo lo valida la app.
+- `0004_resolver_movimiento_recurrente.sql` ya está aplicada en la base compartida (2026-11-25); confirmar y omitir funcionan en la versión web y en Android.
+- `0005_presupuestos_categoria_de_gasto.sql`: el Integrante 1 la aplicó en la base compartida el 2026-11-29 y en web se siguen pudiendo crear, editar y eliminar presupuestos. Falta comprobar en la base que rechaza una categoría de ingresos o de otro usuario.
+- `0006_recurrentes_borrado_y_fechas.sql`: el Integrante 1 la aplicó en la base compartida el 2026-11-29; **falta probarla desde la app**. Con ella, la base acepta como fecha de "hoy" la más adelantada del mundo (UTC+14), porque no conoce la zona horaria del teléfono; la app sigue usando la del teléfono.
