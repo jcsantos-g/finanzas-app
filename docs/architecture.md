@@ -31,14 +31,14 @@ Si mañana cambia la base de datos, solo se modifican los servicios.
 `src/app/_layout.tsx` consulta la sesión (`AuthProvider`) y usa `Stack.Protected`:
 
 - **Sin sesión** → está disponible el grupo `(auth)`: login, registro, recuperar contraseña.
-- **Con sesión** → está disponible el grupo `(app)`: Dashboard y módulos.
+- **Con sesión** → está disponible el grupo `(app)`: pestañas (Inicio, Mi plan, Movimientos, Cuentas y el botón "+") y formularios.
 - `reset-password` está disponible con o sin sesión, porque el enlace de recuperación abre una sesión temporal.
 
 Los paréntesis `(auth)` y `(app)` son *grupos de rutas*: organizan archivos sin aparecer en la URL.
 
 ## Flujo de un dato (ejemplo: listar gastos)
 
-1. `src/app/(app)/expenses.tsx` renderiza la pantalla del módulo.
+1. `src/app/(app)/(tabs)/transactions.tsx` renderiza la pantalla del módulo.
 2. La pantalla llama a `listTransactions({ tipo: 'gasto' })` de `features/transactions/service.ts`.
 3. El servicio usa el cliente de `src/lib/supabase.ts` y consulta la tabla `movimientos`.
 4. Supabase aplica **RLS**: solo devuelve filas del usuario autenticado.
@@ -49,24 +49,29 @@ Los paréntesis `(auth)` y `(app)` son *grupos de rutas*: organizan archivos sin
 | Regla | Dónde vive |
 |---|---|
 | RN-02 monto > 0 | `lib/validators.ts` (formulario) + `check` en SQL |
-| RN-09 / RN-10 siguiente fecha recurrente | `lib/dates.ts` → `addInterval` (con pruebas unitarias) |
+| R-01 a R-09 y sección 8: reparto automático | `src/features/plan/allocation.ts` |
+| T-01 a T-08: tarjetas | `src/features/plan/cards.ts` |
+| A-01 a A-04: avisos | `src/features/alerts/alerts.ts` |
+| V-02 cierre de un periodo | función SQL `cerrar_vivir` (0008) |
+| RN-09 / RN-10 siguiente fecha recurrente | función SQL `siguiente_fecha` (0007) |
 | Anti-duplicados al confirmar | Índice único en SQL |
-| Confirmar u omitir en una sola operación | Función `resolver_movimiento_recurrente` (`0004`, `0006`) |
-| Dinero disponible | Función `dinero_disponible` (`0003`) |
+| Registrar u omitir en una sola operación | Función `resolver_programacion` (`0007`) |
+| Dinero disponible | Función `dinero_disponible` (`0007`) |
 | RN-14 aislamiento entre usuarios | RLS en SQL |
 
 ## Pruebas
 
 - `npm test` ejecuta las pruebas unitarias (Jest) de las carpetas `__tests__`: utilidades, cálculos y servicios.
 - `npm run check` ejecuta tipos + linter + pruebas, igual que la integración continua.
-- Las pruebas funcionales de pantallas (Integrante 4) se documentan en `docs/testing.md`.
+- Las pantallas se prueban a mano en el teléfono antes de dar un cambio por terminado.
 
 ## Decisiones técnicas
 
 | Decisión | Alternativa descartada | Motivo |
 |---|---|---|
 | Expo Router | React Navigation manual | Rutas por archivos, menos configuración, protección de rutas integrada |
+| Avisos locales (`expo-notifications`) | Notificaciones enviadas por un servidor | Los datos no salen del teléfono y no hace falta otro servicio |
 | Supabase | Backend propio | Auth + base + RLS listos; el proyecto se centra en la app |
-| Servicios por módulo | Consultas dentro de pantallas | Un solo lugar para cambiar datos; facilita trabajar en paralelo |
+| Servicios por módulo | Consultas dentro de pantallas | Un solo lugar para cambiar datos |
 | Fechas como texto `YYYY-MM-DD` | Objetos `Date` | Evita errores de zona horaria en fechas sin hora |
 | `numeric` en SQL | `float` | Sin errores de redondeo con dinero |

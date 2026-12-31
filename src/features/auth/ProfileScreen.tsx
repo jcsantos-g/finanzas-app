@@ -1,14 +1,19 @@
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button, ScreenContainer } from '@/components/ui';
+import { Button, ListGroup, ListItem, ScreenContainer } from '@/components/ui';
+
+import { AlertsSelector } from '@/features/alerts/AlertsSelector';
+import { CurrencySelector } from '@/features/settings/CurrencySelector';
+import { CutOrderSelector } from '@/features/settings/CutOrderSelector';
 
 import { useAuth } from './AuthProvider';
 import { authErrorMessage } from './errors';
 import { signOut } from './service';
 
 export function ProfileScreen() {
+  const router = useRouter();
   const { session } = useAuth();
 
   async function onSignOut() {
@@ -20,9 +25,14 @@ export function ProfileScreen() {
   }
 
   return (
-    <ScreenContainer>
-      <ThemedText type="subtitle">Cuenta</ThemedText>
-      <ThemedText themeColor="textSecondary">{session?.user.email}</ThemedText>
+    <ScreenContainer scroll>
+      <ListGroup>
+        <ListItem icon="account" title="Tu cuenta" subtitle={session?.user.email} />
+        <ListItem icon="tag" title="Mis categorías" onPress={() => router.push('/categories')} />
+      </ListGroup>
+      <CurrencySelector />
+      <CutOrderSelector />
+      <AlertsSelector />
       <Button label="Cerrar sesión" variant="danger" onPress={() => void onSignOut()} />
       {__DEV__ ? (
         <Link href="/dev-components">

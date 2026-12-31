@@ -9,38 +9,49 @@ import {
   ErrorState,
   LoadingState,
   MoneyInput,
+  OptionSelector,
   TextField,
 } from '@/components/ui';
 import { useCategories } from '@/features/categories/useCategories';
 import { todayIso } from '@/lib/dates';
+import { formatCurrency } from '@/lib/formatters';
 import { isPositiveAmount } from '@/lib/validators';
-import type { Movimiento, TipoMovimiento } from '@/types/database';
+import type { Cuenta, Movimiento, TipoMovimiento } from '@/types/database';
 
 export type TransactionFormState = {
   transaction: Movimiento | null;
   type: TipoMovimiento;
   amount: number | null;
   categoryId: string | null;
+  accountId: string;
   date: string;
   description: string;
 };
 
 type Props = {
   form: TransactionFormState;
+  accounts: Pick<Cuenta, 'id' | 'nombre'>[];
+  /** Lo que queda en el plan (T-05), en centavos. */
+  limits: { from: string; leftover: number; byCategory: Map<string, number> } | null;
   onChange: (form: TransactionFormState) => void;
   onSave: () => void;
   onCancel: () => void;
   onDelete?: () => void;
+  /** Solo al registrar: cambia a pasar dinero entre cuentas. */
+  onTransfer: () => void;
   saving: boolean;
   error: string | null;
 };
 
 export function TransactionForm({
   form,
+  accounts,
+  limits,
   onChange,
   onSave,
   onCancel,
   onDelete,
+  onTransfer,
   saving,
   error,
 }: Props) {
@@ -55,15 +66,45 @@ export function TransactionForm({
   const isNew = form.transaction === null;
   const futureDate = form.date > todayIso();
 
+  function limitText(): { text: string; over: boolean } | null {
+    if (!limits || form.type !== 'gasto' || !form.categoryId || form.date < limits.from) return null;
+    const planned = limits.byCategory.get(form.categoryId);
+    const left = planned ?? limits.leftover;
+    const over = Math.round((form.amount ?? 0) * 100) - left;
+    if (over > 0) {
+      return { text: `Te pasas por ${formatCurrency(over / 100)} de lo planeado. Tu plan se recalculará.`, over: true };
+    }
+    return {
+      text:
+        planned === undefined
+          ? `No está en tu dinero para vivir: saldrá de tu sobrante (${formatCurrency(left / 100)}).`
+          : `Te quedan ${formatCurrency(left / 100)} para esta categoría.`,
+      over: false,
+    };
+  }
+  const limit = limitText();
+
   return (
-    <Card>
-      <ThemedText type="subtitle">
-        {isNew
-          ? form.type === 'ingreso'
-            ? 'Registrar ingreso'
-            : 'Registrar gasto'
-          : 'Editar movimiento'}
-      </ThemedText>
+    <Card style={{ gap: 16 }}>
+      {isNew ? (
+        <OptionSelector
+          label="¿Qué quieres registrar?"
+          options={[
+            { value: 'gasto', label: 'Gasto' },
+            { value: 'ingreso', label: 'Ingreso extra' },
+            { value: 'traspaso', label: 'Traspaso' },
+          ]}
+          value={form.type as TipoMovimiento | 'traspaso'}
+          onChange={(value) => {
+            if (value === 'traspaso') onTransfer();
+            else if (value !== form.type) onChange({ ...form, type: value, categoryId: null });
+          }}
+        />
+      ) : (
+        <ThemedText type="subtitle">
+          {form.type === 'ingreso' ? 'Editar ingreso' : 'Editar gasto'}
+        </ThemedText>
+      )}
 
       <MoneyInput
         label="Monto"
@@ -99,6 +140,21 @@ export function TransactionForm({
           onChange={(categoryId) =>
             onChange({ ...form, categoryId })
           }
+        />
+      ) : null}
+
+      {limit ? (
+        <ThemedText type="small" themeColor={limit.over ? 'warning' : 'textSecondary'}>
+          {limit.text}
+        </ThemedText>
+      ) : null}
+
+      {accounts.length > 1 ? (
+        <OptionSelector
+          label="Cuenta"
+          options={accounts.map(({ id, nombre }) => ({ value: id, label: nombre }))}
+          value={form.accountId}
+          onChange={(accountId) => onChange({ ...form, accountId })}
         />
       ) : null}
 

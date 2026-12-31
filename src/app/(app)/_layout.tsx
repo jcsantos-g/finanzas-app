@@ -1,17 +1,29 @@
 import { Stack } from 'expo-router';
 
+import { AlertsListener } from '@/features/alerts/AlertsListener';
+import { AppDataProvider } from '@/features/settings/AppDataProvider';
+
 export default function AppLayout() {
   return (
-    <Stack>
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="income" options={{ title: 'Ingresos' }} />
-      <Stack.Screen name="expenses" options={{ title: 'Gastos' }} />
-      <Stack.Screen name="transaction-form" options={{ title: 'Movimiento', presentation: 'modal' }} />
-      <Stack.Screen name="recurring" options={{ title: 'Movimientos recurrentes' }} />
-      <Stack.Screen name="budgets" options={{ title: 'Presupuestos' }} />
-      <Stack.Screen name="reports" options={{ title: 'Reportes' }} />
-      <Stack.Screen name="profile" options={{ title: 'Perfil y configuración' }} />
-      <Stack.Screen name="dev-components" options={{ title: "Catálogo de componentes" }} />
-    </Stack>
+    <AppDataProvider>
+      <AlertsListener />
+      <Stack screenOptions={{ headerShadowVisible: false }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="account-form" options={{ title: 'Cuenta', presentation: 'modal' }} />
+        <Stack.Screen name="transfer-form" options={{ title: 'Pasar dinero', presentation: 'modal' }} />
+        <Stack.Screen name="fixed-incomes" options={{ title: 'Ingresos fijos' }} />
+        <Stack.Screen name="payments" options={{ title: 'Pagos' }} />
+        <Stack.Screen name="schedule-form" options={{ title: 'Programar', presentation: 'modal' }} />
+        <Stack.Screen name="transaction-form" options={{ title: 'Registrar', presentation: 'modal' }} />
+        <Stack.Screen name="extra-money" options={{ title: 'Dinero extra', presentation: 'modal' }} />
+        <Stack.Screen name="living-form" options={{ title: 'Dinero para vivir', presentation: 'modal' }} />
+        <Stack.Screen name="saving-form" options={{ title: 'Ahorro', presentation: 'modal' }} />
+        <Stack.Screen name="reports" options={{ title: 'Reportes' }} />
+        <Stack.Screen name="profile" options={{ title: 'Perfil y configuración' }} />
+        <Stack.Screen name="categories" options={{ title: 'Mis categorías' }} />
+        <Stack.Screen name="category-form" options={{ title: 'Categoría', presentation: 'modal' }} />
+        <Stack.Screen name="dev-components" options={{ title: 'Catálogo de componentes' }} />
+      </Stack>
+    </AppDataProvider>
   );
 }

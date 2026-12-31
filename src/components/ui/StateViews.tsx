@@ -1,6 +1,5 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { Palette } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { Button } from './Button';
@@ -29,7 +28,7 @@ export function LoadingState({ message }: { message?: string }) {
   const theme = useTheme();
   return (
     <View style={styles.center} accessibilityRole="progressbar">
-      <ActivityIndicator size="large" />
+      <ActivityIndicator size="large" color={theme.primary} />
       {message ? <Text style={[styles.message, { color: theme.textSecondary }]}>{message}</Text> : null}
     </View>
   );
@@ -37,9 +36,10 @@ export function LoadingState({ message }: { message?: string }) {
 
 /** Mensaje de error con botón opcional de reintento. */
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const theme = useTheme();
   return (
     <View style={styles.center}>
-      <Text style={[styles.message, { color: Palette.danger }]}>{message}</Text>
+      <Text style={[styles.message, { color: theme.danger }]}>{message}</Text>
       {onRetry ? <Button label="Reintentar" variant="secondary" onPress={onRetry} /> : null}
     </View>
   );

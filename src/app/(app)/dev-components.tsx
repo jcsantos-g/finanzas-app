@@ -1,17 +1,21 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import {
+  AmountRow,
   Button,
   CategoryIcon,
   CategoryPicker,
   CATEGORY_ICONS,
   Card,
   ConfirmModal,
+  UndoCard,
   DatePickerField,
   EmptyState,
   ErrorState,
+  IconButton,
+  ListGroup,
   ListItem,
   LoadingState,
   MoneyInput,
@@ -19,7 +23,6 @@ import {
   ScreenContainer,
   TextField,
 } from '@/components/ui';
-import { Palette } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { todayIso } from '@/lib/dates';
 import { formatCurrency, formatDate } from '@/lib/formatters';
@@ -119,31 +122,43 @@ export default function DevComponentsRoute() {
         </View>
       </Section>
 
-      <Section name="Card y ListItem" description="Tarjeta genérica y fila para listas de movimientos.">
+      <Section name="Card, ListGroup y ListItem" description="Tarjeta genérica y filas agrupadas para listas.">
         <Card>
           <ThemedText>Contenido de una tarjeta</ThemedText>
         </Card>
-        <ListItem
-          title="Supermercado"
-          subtitle="Alimentación · 12 mar"
-          rightText={formatCurrency(-350)}
-          rightColor={Palette.danger}
-        />
-        <ListItem
-          title="Salario"
-          subtitle="Ingreso · 1 mar"
-          rightText={formatCurrency(12000)}
-          rightColor={Palette.success}
-        />
+        <ListGroup>
+          <ListItem
+            icon="shopping"
+            title="Supermercado"
+            subtitle="Alimentación · 12 mar"
+            rightText={formatCurrency(-350)}
+            rightColor={'danger'}
+          />
+          <ListItem
+            title="Salario"
+            subtitle="Ingreso · 1 mar"
+            rightText={formatCurrency(12000)}
+            rightColor={'success'}
+          />
+        </ListGroup>
+      </Section>
+
+      <Section name="AmountRow e IconButton" description="Concepto con su monto, y botón que solo muestra un ícono.">
+        <AmountRow label="Sobrante" value={formatCurrency(220)} strong />
+        <IconButton icon="chevron-right" label="Siguiente" onPress={() => setPressed('Ícono')} />
       </Section>
 
       <Section
         name="ProgressBar"
-        description="Consumo de un presupuesto: verde, ámbar desde 80 % y rojo al pasar el límite.">
+        description="Parte usada de un total: verde, ámbar desde 80 % y rojo al pasar el límite.">
         <ProgressBar value={spent} max={100} />
-        <Result text={`Usado: ${spent} % del presupuesto`} />
+        <Result text={`Usado: ${spent} % del total`} />
         <Button label="Gastar 25 % más" variant="secondary" onPress={() => setSpent((s) => s + 25)} />
         <Button label="Reiniciar" variant="secondary" onPress={() => setSpent(30)} />
+      </Section>
+
+      <Section name="UndoCard" description="Avisa lo que se acaba de hacer y permite deshacerlo.">
+        <UndoCard label="Agua: pagado." onUndo={() => undefined} />
       </Section>
 
       <Section name="ConfirmModal" description="Pide confirmación antes de una acción delicada.">
@@ -192,7 +207,7 @@ export default function DevComponentsRoute() {
 function Section({ name, description, children }: { name: string; description: string; children: ReactNode }) {
   const theme = useTheme();
   return (
-    <View style={[styles.section, { borderColor: theme.backgroundSelected }]}>
+    <View style={[styles.section, { borderColor: theme.border }]}>
       <ThemedText type="smallBold">{name}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         {description}
@@ -204,12 +219,15 @@ function Section({ name, description, children }: { name: string; description: s
 
 /** Muestra qué pasó al interactuar con el ejemplo. */
 function Result({ text }: { text: string }) {
-  return <Text style={styles.result}>→ {text}</Text>;
+  return (
+    <ThemedText type="smallBold" themeColor="primary">
+      → {text}
+    </ThemedText>
+  );
 }
 
 const styles = StyleSheet.create({
   section: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 10 },
-  result: { color: Palette.primary, fontWeight: '600' },
   icons: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   iconCell: { width: 84, alignItems: 'center', gap: 4 },
   iconLabel: { fontSize: 11, lineHeight: 14, textAlign: 'center' },

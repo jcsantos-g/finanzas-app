@@ -1,65 +1,41 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
-import '@/global.css';
-
-import { Platform } from 'react-native';
-
+/** Colores de la app. Cada uno tiene su versión clara y oscura, con contraste suficiente para leer texto. */
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: '#12201E',
+    textSecondary: '#566563',
+    background: '#F2F6F5',
+    /** Tarjetas y campos. */
+    backgroundElement: '#FFFFFF',
+    /** Botones secundarios, etiquetas sin elegir y fondo de las barras. */
+    backgroundSelected: '#E2EAE8',
+    border: '#D8E1DF',
+    primary: '#0B6B63',
+    danger: '#B42318',
+    success: '#17713A',
+    warning: '#96540A',
+    /** Texto sobre primary o danger. */
+    onAccent: '#FFFFFF',
+    /** Tarjeta destacada con el monto principal. */
+    hero: '#0B4F4A',
+    onHero: '#FFFFFF',
+    onHeroMuted: '#C3DEDA',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: '#EDF3F1',
+    textSecondary: '#A3B2AF',
+    background: '#0C1211',
+    backgroundElement: '#161F1D',
+    backgroundSelected: '#263330',
+    border: '#2A3835',
+    primary: '#55C7B9',
+    danger: '#FF8F80',
+    success: '#6FD28E',
+    warning: '#F2B457',
+    onAccent: '#06201D',
+    hero: '#113F3A',
+    onHero: '#FFFFFF',
+    onHeroMuted: '#B4D3CE',
   },
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
-
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
-
-/** Colores de acento compartidos (iguales en modo claro y oscuro). */
-export const Palette = {
-  primary: '#2563EB',
-  danger: '#DC2626',
-  success: '#16A34A',
-  warning: '#D97706',
-  /** Texto sobre un color de acento. */
-  onAccent: '#FFFFFF',
-  /** Fondo y texto de los botones secundarios. */
-  neutral: '#E5E7EB',
-  onNeutral: '#111827',
-} as const;

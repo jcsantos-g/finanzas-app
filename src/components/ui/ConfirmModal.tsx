@@ -33,9 +33,9 @@ export function ConfirmModal({
   return (
     <Modal transparent animationType="fade" visible={visible} onRequestClose={onCancel}>
       <View style={styles.backdrop}>
-        <View style={[styles.dialog, { backgroundColor: theme.background }]}>
+        <View style={[styles.dialog, { backgroundColor: theme.backgroundElement }]}>
           <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
-          {message ? <Text style={{ color: theme.textSecondary }}>{message}</Text> : null}
+          {message ? <Text style={[styles.message, { color: theme.textSecondary }]}>{message}</Text> : null}
           <Button
             label={confirmLabel}
             variant={destructive ? 'danger' : 'primary'}
@@ -51,6 +51,7 @@ export function ConfirmModal({
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 },
-  dialog: { borderRadius: 16, padding: 20, gap: 12 },
+  dialog: { borderRadius: 24, padding: 20, gap: 12 },
   title: { fontSize: 18, fontWeight: '700' },
+  message: { fontSize: 15, lineHeight: 22, marginBottom: 8 },
 });

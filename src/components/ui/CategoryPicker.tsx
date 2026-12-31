@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Palette } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { ThemedText } from '@/components/themed-text';
 import type { Categoria } from '@/types/database';
 
+import { Chip } from './Chip';
 import { CategoryIcon } from './Icon';
 
 type Props = {
@@ -17,36 +17,30 @@ type Props = {
 
 /** Selector de categoría en forma de etiquetas. Es presentacional: no consulta datos. */
 export function CategoryPicker({ label = 'Categoría', categories, value, onChange, error }: Props) {
-  const theme = useTheme();
   return (
     <View style={styles.wrapper}>
-      <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
+      <ThemedText type="smallBold">{label}</ThemedText>
       <View style={styles.chips}>
-        {categories.map((c) => {
-          const active = c.id === value;
-          const color = active ? Palette.onAccent : theme.text;
-          return (
-            <Pressable
-              key={c.id}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              onPress={() => onChange(c.id)}
-              style={[styles.chip, { backgroundColor: active ? Palette.primary : theme.backgroundElement }]}>
-              <CategoryIcon clave={c.icono} size={18} color={color} />
-              <Text style={{ color, fontWeight: '600' }}>{c.nombre}</Text>
-            </Pressable>
-          );
-        })}
+        {categories.map(({ id, nombre, icono }) => (
+          <Chip
+            key={id}
+            label={nombre}
+            selected={id === value}
+            onPress={() => onChange(id)}
+            icon={(color) => <CategoryIcon clave={icono} size={18} color={color} />}
+          />
+        ))}
       </View>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <ThemedText type="small" themeColor="danger">
+          {error}
+        </ThemedText>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: { gap: 6 },
-  label: { fontSize: 14, fontWeight: '600' },
+  wrapper: { gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999 },
-  error: { color: Palette.danger, fontSize: 13 },
 });

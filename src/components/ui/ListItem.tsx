@@ -1,44 +1,81 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Children, type ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ThemedText } from '@/components/themed-text';
+import type { ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+
+import { Card } from './Card';
+import { Icon } from './Icon';
+import type { IconName } from './iconCatalog';
 
 type Props = {
   title: string;
   subtitle?: string;
+  icon?: IconName;
   /** Texto a la derecha, normalmente un monto ya formateado con formatCurrency. */
   rightText?: string;
-  /** Color del texto de la derecha (por ejemplo verde para ingresos, rojo para gastos). */
-  rightColor?: string;
+  rightColor?: ThemeColor;
   onPress?: () => void;
 };
 
-/** Fila de lista para movimientos, recurrentes, presupuestos, etc. */
-export function ListItem({ title, subtitle, rightText, rightColor, onPress }: Props) {
+/** Fila de lista. No tiene fondo: va dentro de una Card o de un ListGroup. */
+export function ListItem({ title, subtitle, icon, rightText, rightColor, onPress }: Props) {
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : undefined}
       disabled={!onPress}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, { backgroundColor: theme.backgroundElement, opacity: pressed ? 0.85 : 1 }]}>
+      style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
+      {icon ? (
+        <View style={[styles.icon, { backgroundColor: theme.backgroundSelected }]}>
+          <Icon name={icon} size={20} color={theme.primary} />
+        </View>
+      ) : null}
       <View style={styles.texts}>
-        <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
+        <ThemedText style={styles.title} numberOfLines={1}>
           {title}
-        </Text>
+        </ThemedText>
         {subtitle ? (
-          <Text style={{ color: theme.textSecondary }} numberOfLines={1}>
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
             {subtitle}
-          </Text>
+          </ThemedText>
         ) : null}
       </View>
-      {rightText ? <Text style={[styles.right, { color: rightColor ?? theme.text }]}>{rightText}</Text> : null}
+      {rightText ? (
+        <ThemedText themeColor={rightColor} style={styles.right}>
+          {rightText}
+        </ThemedText>
+      ) : onPress ? (
+        <Icon name="chevron-right" size={22} color={theme.textSecondary} />
+      ) : null}
     </Pressable>
   );
 }
 
+/** Tarjeta que agrupa filas y las separa con una línea. No muestra nada si no hay filas. */
+export function ListGroup({ children }: { children: ReactNode }) {
+  const theme = useTheme();
+  const rows = Children.toArray(children);
+  if (rows.length === 0) return null;
+  return (
+    <Card style={styles.group}>
+      {rows.map((row, index) => (
+        <View key={index} style={index > 0 ? [styles.divided, { borderTopColor: theme.border }] : undefined}>
+          {row}
+        </View>
+      ))}
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, padding: 14 },
-  texts: { flex: 1, gap: 2 },
-  title: { fontSize: 16, fontWeight: '600' },
-  right: { fontSize: 16, fontWeight: '700' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 10 },
+  icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  texts: { flex: 1 },
+  title: { fontWeight: '600' },
+  right: { fontWeight: '700', fontVariant: ['tabular-nums'] },
+  group: { paddingVertical: 4, gap: 0 },
+  divided: { borderTopWidth: StyleSheet.hairlineWidth },
 });

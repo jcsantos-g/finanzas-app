@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { ThemedText } from '@/components/themed-text';
 import {
   Button,
   ConfirmModal,
@@ -10,6 +9,8 @@ import {
   LoadingState,
   ScreenContainer,
 } from '@/components/ui';
+import { isUsable, listAccounts, type Account } from '@/features/accounts/service';
+import { hasExtraMoneyOptions, loadSpendingLimits } from '@/features/plan/service';
 import { todayIso } from '@/lib/dates';
 import { getErrorMessage } from '@/lib/errors';
 import { isPositiveAmount } from '@/lib/validators';
@@ -37,9 +38,11 @@ export function TransactionFormScreen() {
   const typeParam = params.type;
 
   const [form, setForm] = useState<TransactionFormState | null>(null);
+  const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [limits, setLimits] = useState<Awaited<ReturnType<typeof loadSpendingLimits>>>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -59,6 +62,7 @@ export function TransactionFormScreen() {
       }
 
       try {
+        const allAccounts = await listAccounts();
         if (transactionId) {
           const transaction = await getTransaction(transactionId);
 
@@ -73,21 +77,32 @@ export function TransactionFormScreen() {
           }
 
           if (active) {
+            // Se incluye la cuenta del movimiento aunque esté archivada.
+            setAccounts(
+              allAccounts.filter((account) => isUsable(account) || account.id === transaction.cuenta_id),
+            );
             setForm({
               transaction,
               type: transaction.tipo,
               amount: transaction.monto,
               categoryId: transaction.categoria_id,
+              accountId: transaction.cuenta_id,
               date: transaction.fecha,
               description: transaction.descripcion ?? '',
             });
           }
         } else if (active) {
+          const available = allAccounts.filter(isUsable);
+          if (available.length === 0) {
+            throw new Error('Crea una cuenta antes de registrar movimientos.');
+          }
+          setAccounts(available);
           setForm({
             transaction: null,
             type: typeParam,
             amount: null,
             categoryId: null,
+            accountId: available[0].id,
             date: todayIso(),
             description: '',
           });
@@ -108,6 +123,20 @@ export function TransactionFormScreen() {
     };
   }, [transactionId, typeParam]);
 
+  // El límite sugerido es solo una guía: si no se puede calcular, no se muestra.
+  useEffect(() => {
+    if (transactionId) return;
+    let active = true;
+    loadSpendingLimits()
+      .then((result) => {
+        if (active) setLimits(result);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [transactionId]);
+
   async function saveForm() {
     if (!form || !form.categoryId || !isPositiveAmount(form.amount)) {
       return;
@@ -125,6 +154,7 @@ export function TransactionFormScreen() {
       const input = {
         tipo: form.type,
         categoria_id: form.categoryId,
+        cuenta_id: form.accountId,
         monto: form.amount,
         fecha: form.date,
         descripcion: form.description.trim() || null,
@@ -134,6 +164,11 @@ export function TransactionFormScreen() {
         await updateTransaction(form.transaction.id, input);
       } else {
         await createTransaction(input);
+        // E-09: si el ingreso extra deja dinero libre, se pregunta qué hacer con él.
+        if (input.tipo === 'ingreso' && (await hasExtraMoneyOptions().catch(() => false))) {
+          router.replace({ pathname: '/extra-money', params: { amount: String(input.monto) } });
+          return;
+        }
       }
 
       router.back();
@@ -187,15 +222,14 @@ export function TransactionFormScreen() {
 
   return (
     <ScreenContainer scroll>
-      <ThemedText type="title">
-        {form.type === 'ingreso' ? 'Ingresos' : 'Gastos'}
-      </ThemedText>
-
       <TransactionForm
         form={form}
+        accounts={accounts}
+        limits={limits}
         onChange={setForm}
         onSave={() => void saveForm()}
         onCancel={() => router.back()}
+        onTransfer={() => router.replace('/transfer-form')}
         onDelete={
           form.transaction
             ? () => setConfirmDelete(true)

@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
-import { Palette } from '@/constants/theme';
+import type { ThemeColor } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
   label: string;
@@ -11,13 +12,15 @@ type Props = {
 };
 
 const COLORS = {
-  primary: { bg: Palette.primary, fg: Palette.onAccent },
-  secondary: { bg: Palette.neutral, fg: Palette.onNeutral },
-  danger: { bg: Palette.danger, fg: Palette.onAccent },
-} as const;
+  primary: { bg: 'primary', fg: 'onAccent' },
+  secondary: { bg: 'backgroundSelected', fg: 'text' },
+  danger: { bg: 'danger', fg: 'onAccent' },
+} as const satisfies Record<string, { bg: ThemeColor; fg: ThemeColor }>;
 
 export function Button({ label, onPress, variant = 'primary', loading, disabled }: Props) {
-  const { bg, fg } = COLORS[variant];
+  const theme = useTheme();
+  const bg = theme[COLORS[variant].bg];
+  const fg = theme[COLORS[variant].fg];
   const inactive = disabled || loading;
   return (
     <Pressable
@@ -34,6 +37,6 @@ export function Button({ label, onPress, variant = 'primary', loading, disabled 
 }
 
 const styles = StyleSheet.create({
-  base: { minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  label: { fontSize: 16, fontWeight: '600' },
+  base: { minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
+  label: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
 });

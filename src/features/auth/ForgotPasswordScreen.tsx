@@ -6,6 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, ScreenContainer, TextField } from '@/components/ui';
 import { isValidEmail } from '@/lib/validators';
 
+import { AuthHeader } from './AuthHeader';
 import { authErrorMessage } from './errors';
 import { requestPasswordReset } from './service';
 
@@ -30,7 +31,7 @@ export function ForgotPasswordScreen() {
 
   return (
     <ScreenContainer scroll>
-      <ThemedText type="title">Recuperar contraseña</ThemedText>
+      <AuthHeader title="Recuperar contraseña" />
       <TextField label="Correo" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" />
       <Button label="Enviar instrucciones" onPress={onSubmit} loading={loading} disabled={!isValidEmail(email)} />
       <Link href="/login"><ThemedText type="link">Volver</ThemedText></Link>

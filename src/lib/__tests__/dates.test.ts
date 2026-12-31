@@ -1,36 +1,39 @@
-import { addDays, addInterval, daysInMonth, monthRange } from '../dates';
+import {
+  addDays,
+  addMonths,
+  daysInMonth,
+  firstMonthlyDate,
+  monthOf,
+  monthRange,
+  monthsBetween,
+  parseDisplayDate,
+  toDisplayDate,
+} from '../dates';
 
-describe('addInterval (RN-09 y RN-10)', () => {
-  it('suma 7 días en periodicidad semanal', () => {
-    expect(addInterval('2026-03-01', 'semanal')).toBe('2026-03-08');
+describe('firstMonthlyDate', () => {
+  it('elige el día más cercano, incluido hoy', () => {
+    expect(firstMonthlyDate('2026-03-15', [30, 15])).toBe('2026-03-15');
+    expect(firstMonthlyDate('2026-03-16', [30, 15])).toBe('2026-03-30');
   });
 
-  it('suma 14 días en periodicidad quincenal y cruza de mes', () => {
-    expect(addInterval('2026-03-25', 'quincenal')).toBe('2026-04-08');
+  it('pasa al mes y al año siguientes', () => {
+    expect(firstMonthlyDate('2026-12-31', [15, 30])).toBe('2027-01-15');
   });
 
-  it('avanza un mes en periodicidad mensual', () => {
-    expect(addInterval('2026-03-15', 'mensual')).toBe('2026-04-15');
+  it('usa el último día si no existe en el mes', () => {
+    expect(firstMonthlyDate('2026-02-16', [30])).toBe('2026-02-28');
+  });
+});
+
+describe('parseDisplayDate y toDisplayDate', () => {
+  it('convierte en ambos sentidos', () => {
+    expect(parseDisplayDate('5/3/2026')).toBe('2026-03-05');
+    expect(toDisplayDate('2026-03-05')).toBe('05/03/2026');
   });
 
-  it('cruza de año en diciembre', () => {
-    expect(addInterval('2026-12-15', 'mensual')).toBe('2027-01-15');
-  });
-
-  it('RN-10: usa el último día si el día no existe (31 ene -> 28 feb)', () => {
-    expect(addInterval('2026-01-31', 'mensual')).toBe('2026-02-28');
-  });
-
-  it('RN-10: respeta años bisiestos (31 ene -> 29 feb 2028)', () => {
-    expect(addInterval('2028-01-31', 'mensual')).toBe('2028-02-29');
-  });
-
-  it('con anchorDay vuelve al día original cuando el mes lo permite (28 feb -> 31 mar)', () => {
-    expect(addInterval('2026-02-28', 'mensual', 31)).toBe('2026-03-31');
-  });
-
-  it('sin anchorDay el día se queda "pegado" al más bajo (por eso existe anchorDay)', () => {
-    expect(addInterval('2026-02-28', 'mensual')).toBe('2026-03-28');
+  it('rechaza fechas que no existen', () => {
+    expect(parseDisplayDate('31/02/2026')).toBeNull();
+    expect(parseDisplayDate('2026-03-05')).toBeNull();
   });
 });
 
@@ -49,5 +52,18 @@ describe('addDays', () => {
   it('suma y resta días cruzando mes y año', () => {
     expect(addDays('2026-01-31', 1)).toBe('2026-02-01');
     expect(addDays('2026-01-01', -1)).toBe('2025-12-31');
+  });
+});
+
+describe('meses', () => {
+  it('suma y resta meses cruzando el año', () => {
+    expect(addMonths({ year: 2026, month: 1 }, -1)).toEqual({ year: 2025, month: 12 });
+    expect(addMonths({ year: 2026, month: 12 }, 1)).toEqual({ year: 2027, month: 1 });
+    expect(addMonths({ year: 2026, month: 3 }, -14)).toEqual({ year: 2025, month: 1 });
+  });
+
+  it('cuenta los meses entre dos fechas', () => {
+    expect(monthsBetween(monthOf('2025-11-30'), monthOf('2026-02-01'))).toBe(3);
+    expect(monthsBetween(monthOf('2026-02-01'), monthOf('2026-01-31'))).toBe(-1);
   });
 });

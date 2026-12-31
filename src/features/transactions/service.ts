@@ -7,6 +7,8 @@ import type { Movimiento, TipoMovimiento } from '@/types/database';
 export type TransactionInput = {
   tipo: TipoMovimiento;
   categoria_id: string;
+  /** Si se omite, la base usa la primera cuenta diaria. */
+  cuenta_id?: string;
   monto: number;
   /** Fecha del movimiento en formato YYYY-MM-DD. */
   fecha: string;
@@ -32,7 +34,8 @@ export async function listTransactions(params: {
   let query = supabase
     .from('movimientos')
     .select('*')
-    .order('fecha', { ascending: false });
+    .order('fecha', { ascending: false })
+    .order('creado_en', { ascending: false });
 
   if (params.tipo) query = query.eq('tipo', params.tipo);
   if (params.desde) query = query.gte('fecha', params.desde);
@@ -77,6 +80,7 @@ export async function createTransaction(
       usuario_id: authData.user.id,
       tipo: input.tipo,
       categoria_id: input.categoria_id,
+      cuenta_id: input.cuenta_id,
       monto: input.monto,
       fecha: input.fecha,
       descripcion: input.descripcion?.trim() || null,
@@ -129,6 +133,7 @@ export async function updateTransaction(
       categoria_id: input.categoria_id,
       monto: input.monto,
       fecha: input.fecha,
+      ...(input.cuenta_id !== undefined ? { cuenta_id: input.cuenta_id } : {}),
       ...(input.descripcion !== undefined
         ? { descripcion: input.descripcion?.trim() || null }
         : {}),

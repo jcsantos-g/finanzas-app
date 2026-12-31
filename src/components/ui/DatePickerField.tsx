@@ -1,9 +1,12 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Palette } from '@/constants/theme';
+import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { addDays, todayIso } from '@/lib/dates';
 import { formatDate } from '@/lib/formatters';
+
+import { Chip } from './Chip';
+import { IconButton } from './IconButton';
 
 type Props = {
   label?: string;
@@ -23,43 +26,23 @@ export function DatePickerField({ label = 'Fecha', value, onChange }: Props) {
 
   return (
     <View style={styles.wrapper}>
-      <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
-      <View style={[styles.row, { backgroundColor: theme.backgroundElement }]}>
-        <Pressable accessibilityLabel="Día anterior" onPress={() => onChange(addDays(value, -1))} style={styles.arrow}>
-          <Text style={[styles.arrowText, { color: theme.text }]}>‹</Text>
-        </Pressable>
-        <Text style={[styles.date, { color: theme.text }]}>{formatDate(value)}</Text>
-        <Pressable accessibilityLabel="Día siguiente" onPress={() => onChange(addDays(value, 1))} style={styles.arrow}>
-          <Text style={[styles.arrowText, { color: theme.text }]}>›</Text>
-        </Pressable>
+      <ThemedText type="smallBold">{label}</ThemedText>
+      <View style={[styles.row, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+        <IconButton icon="chevron-left" label="Día anterior" onPress={() => onChange(addDays(value, -1))} />
+        <ThemedText style={styles.date}>{formatDate(value)}</ThemedText>
+        <IconButton icon="chevron-right" label="Día siguiente" onPress={() => onChange(addDays(value, 1))} />
       </View>
       <View style={styles.chips}>
-        <Chip label="Hoy" active={value === today} onPress={() => onChange(today)} />
-        <Chip label="Ayer" active={value === yesterday} onPress={() => onChange(yesterday)} />
+        <Chip label="Hoy" selected={value === today} onPress={() => onChange(today)} />
+        <Chip label="Ayer" selected={value === yesterday} onPress={() => onChange(yesterday)} />
       </View>
     </View>
   );
 }
 
-function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={[styles.chip, { backgroundColor: active ? Palette.primary : theme.backgroundSelected }]}>
-      <Text style={{ color: active ? Palette.onAccent : theme.text, fontWeight: '600' }}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  wrapper: { gap: 6 },
-  label: { fontSize: 14, fontWeight: '600' },
-  row: { flexDirection: 'row', alignItems: 'center', borderRadius: 12, minHeight: 48 },
-  arrow: { width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  arrowText: { fontSize: 24, fontWeight: '600' },
-  date: { flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '600' },
+  wrapper: { gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 14 },
+  date: { flex: 1, textAlign: 'center', fontWeight: '600' },
   chips: { flexDirection: 'row', gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
 });

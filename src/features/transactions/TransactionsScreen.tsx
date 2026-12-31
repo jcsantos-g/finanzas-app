@@ -1,116 +1,138 @@
-
 import { useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 
+import { ThemedText } from '@/components/themed-text';
 import {
   Button,
+  ConfirmModal,
   EmptyState,
   ErrorState,
+  iconNameForCategory,
+  ListGroup,
   ListItem,
   LoadingState,
+  OptionSelector,
   ScreenContainer,
+  TextField,
 } from '@/components/ui';
+import { deleteTransfer, listAccounts, listTransfers } from '@/features/accounts/service';
+import { listCategories } from '@/features/categories/service';
+import { useFocusLoad } from '@/hooks/use-focus-load';
+import { addDays, todayIso } from '@/lib/dates';
+import { getErrorMessage } from '@/lib/errors';
 import { formatCurrency, formatDate } from '@/lib/formatters';
-import type { TipoMovimiento } from '@/types/database';
 
-import { useCategories } from '../categories/useCategories';
-import { useTransactions } from './hooks/useTransactions';
-import { isEditableTransaction } from './service';
+import { buildMovementRows, filterMovementRows, type MovementFilter, type MovementRow } from './movement-list';
+import { listTransactions } from './service';
 
-type Props = {
-  tipo: TipoMovimiento;
-};
+const FILTERS: { value: MovementFilter; label: string }[] = [
+  { value: 'todo', label: 'Todo' },
+  { value: 'gasto', label: 'Gastos' },
+  { value: 'ingreso', label: 'Ingresos' },
+  { value: 'traspaso', label: 'Traspasos' },
+];
+const WINDOW_DAYS = 90;
 
-export function TransactionsScreen({ tipo }: Props) {
+/** Gastos, ingresos y traspasos en una sola lista, con búsqueda y filtros. */
+export function TransactionsScreen() {
   const router = useRouter();
-  const {
-    transactions,
-    loading,
-    error,
-    reload,
-  } = useTransactions(tipo);
-  const {
-    categories,
-    loading: categoriesLoading,
-    error: categoriesError,
-    reload: reloadCategories,
-  } = useCategories(tipo);
+  const [windows, setWindows] = useState(1);
+  const [filter, setFilter] = useState<MovementFilter>('todo');
+  const [search, setSearch] = useState('');
+  const [toDelete, setToDelete] = useState<MovementRow | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const categoryNames = new Map(
-    categories.map((category) => [category.id, category.nombre]),
-  );
+  const load = useCallback(async () => {
+    const from = addDays(todayIso(), -WINDOW_DAYS * windows);
+    const [movements, transfers, expenses, incomes, accounts] = await Promise.all([
+      listTransactions({ desde: from }),
+      listTransfers(from),
+      listCategories('gasto'),
+      listCategories('ingreso'),
+      listAccounts(),
+    ]);
+    return { from, rows: buildMovementRows({ movements, transfers, categories: [...expenses, ...incomes], accounts }) };
+  }, [windows]);
+  const { data, loading, error, reload } = useFocusLoad(load, 'No se pudieron cargar los movimientos.');
+  const rows = filterMovementRows(data?.rows ?? [], filter, search);
 
-  function openForm(id?: string) {
-    router.push({
-      pathname: '/(app)/transaction-form',
-      params: {
-        type: tipo,
-        ...(id ? { id } : {}),
-      },
-    });
+  async function confirmDelete(row: MovementRow) {
+    setSaving(true);
+    setActionError(null);
+    try {
+      await deleteTransfer(row.id);
+    } catch (e) {
+      setActionError(getErrorMessage(e));
+    }
+    setToDelete(null);
+    await reload();
+    setSaving(false);
   }
-
-  const title = tipo === 'ingreso' ? 'Ingresos' : 'Gastos';
 
   return (
     <ScreenContainer scroll>
-      <Button
-        label={`Registrar ${tipo}`}
-        onPress={() => openForm()}
-      />
+      <TextField label="Buscar" value={search} onChangeText={setSearch} placeholder="Ej. supermercado" />
+      <OptionSelector label="Mostrar" options={FILTERS} value={filter} onChange={setFilter} />
+      {actionError ? <ErrorState message={actionError} /> : null}
+      {error ? <ErrorState message={error} onRetry={() => void reload()} /> : null}
+      {loading && !data ? <LoadingState message="Cargando movimientos..." /> : null}
 
-      {loading ? (
-        <LoadingState message={`Cargando ${title.toLowerCase()}...`} />
-      ) : error ? (
-        <ErrorState message={error} onRetry={reload} />
-      ) : (
+      <ListGroup>
+        {rows.map((row) => (
+          <ListItem
+            key={row.id}
+            icon={row.kind === 'traspaso' ? 'swap-horizontal' : iconNameForCategory(row.categoryIcon)}
+            title={row.title}
+            subtitle={[formatDate(row.date), row.details].filter(Boolean).join(' · ')}
+            rightText={`${row.kind === 'gasto' ? '−' : row.kind === 'ingreso' ? '+' : ''}${formatCurrency(row.amount)}`}
+            rightColor={row.kind === 'ingreso' ? 'success' : undefined}
+            onPress={
+              row.kind === 'traspaso'
+                ? () => setToDelete(row)
+                : row.editable
+                  ? () => router.push({ pathname: '/transaction-form', params: { type: row.kind, id: row.id } })
+                  : undefined
+            }
+          />
+        ))}
+      </ListGroup>
+
+      {data ? (
         <>
-          {categoriesError ? (
-            <ErrorState
-              message={`No se pudieron cargar las categorías: ${categoriesError}`}
-              onRetry={() => void reloadCategories()}
-            />
-          ) : null}
-
-          {categoriesLoading ? (
-            <LoadingState message="Cargando categorías..." />
-          ) : null}
-
-          {transactions.length === 0 ? (
+          {rows.length === 0 ? (
             <EmptyState
-              message={`Todavía no hay ${title.toLowerCase()}. Cuando registres un ${tipo}, aparecerá aquí.`}
+              message={
+                data.rows.length === 0
+                  ? 'Aún no hay movimientos. Usa el botón + para registrar uno.'
+                  : 'Ningún movimiento coincide con tu búsqueda.'
+              }
             />
-          ) : (
-            transactions.map((transaction) => {
-              const isEditable = isEditableTransaction(transaction);
-
-              return (
-                <ListItem
-                  key={transaction.id}
-                  title={
-                    categoryNames.get(transaction.categoria_id) ??
-                    (categoriesError ? 'Categoría no disponible' : 'Sin categoría')
-                  }
-                  subtitle={[
-                    formatDate(transaction.fecha),
-                    transaction.descripcion,
-                    transaction.origen !== 'manual'
-                      ? 'Movimiento automático'
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                  rightText={formatCurrency(transaction.monto)}
-                  onPress={
-                    isEditable
-                      ? () => openForm(transaction.id)
-                      : undefined
-                  }
-                />
-              );
-            })
-          )}
+          ) : null}
+          <ThemedText type="small" themeColor="textSecondary">
+            Mostrando desde el {formatDate(data.from)}.
+          </ThemedText>
+          <Button
+            label="Ver anteriores"
+            variant="secondary"
+            loading={loading}
+            onPress={() => setWindows((current) => current * 2)}
+          />
         </>
-      )}
+      ) : null}
+
+      <ConfirmModal
+        visible={toDelete !== null}
+        title="¿Eliminar este traspaso?"
+        message="El dinero volverá a la cuenta de origen."
+        confirmLabel="Eliminar"
+        destructive
+        loading={saving}
+        onConfirm={() => {
+          if (toDelete) void confirmDelete(toDelete);
+        }}
+        onCancel={() => setToDelete(null)}
+      />
     </ScreenContainer>
   );
 }

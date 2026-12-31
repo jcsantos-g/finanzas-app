@@ -1,3 +1,5 @@
+import { HeaderShownContext } from 'expo-router/react-navigation';
+import { use } from 'react';
 import { ScrollView, StyleSheet, View, type ViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,7 +11,9 @@ type Props = ViewProps & { scroll?: boolean };
 export function ScreenContainer({ scroll = false, style, children, ...rest }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const padding = { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 };
+  // Con encabezado, el espacio de la barra de estado ya está cubierto.
+  const headerShown = use(HeaderShownContext);
+  const padding = { paddingTop: (headerShown ? 0 : insets.top) + 16, paddingBottom: insets.bottom + 16 };
 
   if (scroll) {
     return (
@@ -32,5 +36,5 @@ export function ScreenContainer({ scroll = false, style, children, ...rest }: Pr
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { paddingHorizontal: 16, gap: 12 },
+  content: { paddingHorizontal: 16, gap: 14 },
 });

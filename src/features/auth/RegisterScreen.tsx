@@ -6,6 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, ScreenContainer, TextField } from '@/components/ui';
 import { isValidEmail } from '@/lib/validators';
 
+import { AuthHeader } from './AuthHeader';
 import { authErrorMessage } from './errors';
 import { signUp } from './service';
 
@@ -31,7 +32,7 @@ export function RegisterScreen() {
 
   return (
     <ScreenContainer scroll>
-      <ThemedText type="title">Crear cuenta</ThemedText>
+      <AuthHeader title="Crear cuenta" />
       <TextField label="Correo" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" error={emailError} />
       <TextField label="Contraseña" value={password} onChangeText={setPassword} secureTextEntry error={passwordError} />
       <Button label="Registrarme" onPress={onSubmit} loading={loading} disabled={!isValidEmail(email) || password.length < 6} />

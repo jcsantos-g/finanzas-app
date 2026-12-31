@@ -1,260 +1,129 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import {
+  AmountRow,
   Card,
   EmptyState,
   ErrorState,
-  Icon,
+  IconButton,
   LoadingState,
-  ProgressBar,
   ScreenContainer,
 } from '@/components/ui';
-import { Palette } from '@/constants/theme';
-import { formatCurrency } from '@/lib/formatters';
-import { useTheme } from '@/hooks/use-theme';
-import type { TipoMovimiento } from '@/types/database';
+import { useFocusLoad } from '@/hooks/use-focus-load';
+import { addMonths, monthOf, monthsBetween, todayIso, type Month } from '@/lib/dates';
+import { formatCurrency, formatMonth } from '@/lib/formatters';
 
-import { ReportHistory } from './components/ReportHistory';
-import type { CategoryReport } from './service';
-import { useReports } from './useReports';
+import { CategorySection } from './components/CategorySection';
+import { MonthlyChart } from './components/MonthlyChart';
+import { buildReport, CHART_MONTHS, comparisonFor, loadReportData, type ReportData } from './service';
 
-type Period = { year: number; month: number };
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function ReportsScreen() {
-  const [period, setPeriod] = useState<Period>(() => {
-    const now = new Date();
-    return { year: now.getFullYear(), month: now.getMonth() + 1 };
-  });
-  const theme = useTheme();
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
-  const canGoNext =
-    period.year < currentYear || (period.year === currentYear && period.month < currentMonth);
-  const rawMonthLabel = new Intl.DateTimeFormat('es-MX', {
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date(period.year, period.month - 1, 1));
-  // Solo la primera letra en mayúscula: "Noviembre de 2026".
-  const monthLabel = rawMonthLabel.charAt(0).toUpperCase() + rawMonthLabel.slice(1);
-
-  const changeMonth = (direction: -1 | 1) => {
-    setPeriod((current) => {
-      const next = new Date(current.year, current.month - 1 + direction, 1);
-      const nextPeriod = { year: next.getFullYear(), month: next.getMonth() + 1 };
-      const isFuture =
-        nextPeriod.year > currentYear ||
-        (nextPeriod.year === currentYear && nextPeriod.month > currentMonth);
-
-      return direction === 1 && isFuture ? current : nextPeriod;
-    });
-  };
+  const current = monthOf(todayIso());
+  const [selected, setSelected] = useState<Month>(current);
+  // El gráfico termina en el mes actual; al ir más atrás, termina en el mes elegido.
+  const { year, month } = monthsBetween(selected, current) < CHART_MONTHS ? current : selected;
+  const load = useCallback(() => loadReportData({ year, month }), [year, month]);
+  const { data, loading, error, reload } = useFocusLoad(load, 'No se pudo cargar el reporte.');
 
   return (
     <ScreenContainer scroll>
-      <ThemedText type="title">Reportes</ThemedText>
-
       <View style={styles.monthSelector}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Mes anterior"
-          onPress={() => changeMonth(-1)}
-          style={({ pressed }) => [
-            styles.monthButton,
-            {
-              backgroundColor: theme.backgroundElement,
-              opacity: pressed ? 0.75 : 1,
-            },
-          ]}>
-          <Icon name="chevron-left" />
-        </Pressable>
-        <ThemedText type="smallBold" style={styles.monthLabel}>
-          {monthLabel}
-        </ThemedText>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Mes siguiente"
-          accessibilityState={{ disabled: !canGoNext }}
-          disabled={!canGoNext}
-          onPress={() => changeMonth(1)}
-          style={({ pressed }) => [
-            styles.monthButton,
-            {
-              backgroundColor: theme.backgroundElement,
-              opacity: !canGoNext ? 0.45 : pressed ? 0.75 : 1,
-            },
-          ]}>
-          <Icon name="chevron-right" />
-        </Pressable>
+        <IconButton icon="chevron-left" label="Mes anterior" onPress={() => setSelected(addMonths(selected, -1))} />
+        <ThemedText type="heading">{capitalize(formatMonth(selected))}</ThemedText>
+        <IconButton
+          icon="chevron-right"
+          label="Mes siguiente"
+          disabled={monthsBetween(selected, current) <= 0}
+          onPress={() => setSelected(addMonths(selected, 1))}
+        />
       </View>
 
-      <MonthlyReportContent key={`${period.year}-${period.month}`} {...period} />
+      {error ? <ErrorState message={error} onRetry={() => void reload()} /> : null}
+      {loading && !data ? <LoadingState message="Cargando reporte..." /> : null}
+      {data ? <MonthReport data={data} selected={selected} onSelect={setSelected} /> : null}
     </ScreenContainer>
   );
 }
 
-function MonthlyReportContent({ year, month }: Period) {
-  const { report, loading, error, reload } = useReports(year, month);
-  const theme = useTheme();
+type MonthReportProps = { data: ReportData; selected: Month; onSelect: (month: Month) => void };
 
-  if (loading) {
-    return <LoadingState message="Cargando reporte..." />;
-  }
+function MonthReport({ data, selected, onSelect }: MonthReportProps) {
+  const { months, categorias } = data;
+  const index = months.findIndex((item) => monthsBetween(item, selected) === 0);
+  // Mientras llegan los meses más antiguos no hay nada que mostrar del mes elegido.
+  if (index < 1) return <LoadingState message="Cargando reporte..." />;
 
-  if (error) {
-    return <ErrorState message={error} onRetry={() => void reload()} />;
-  }
-
-  if (!report) {
-    return (
-      <ErrorState
-        message="No se pudo cargar el reporte."
-        onRetry={() => void reload()}
-      />
-    );
-  }
-
-  const gastos = report.porCategoria.filter(({ tipo }) => tipo === 'gasto');
-  const ingresos = report.porCategoria.filter(({ tipo }) => tipo === 'ingreso');
-  const maxCategoryTotal = report.porCategoria.reduce(
-    (max, category) => Math.max(max, category.total),
-    0,
-  );
-  const balanceColor =
-    report.balance > 0
-      ? Palette.success
-      : report.balance < 0
-        ? Palette.danger
-        : theme.textSecondary;
+  const report = buildReport(months[index].movimientos, categorias);
+  const comparison = comparisonFor(selected, months[index - 1], todayIso());
+  const previous = comparison ? buildReport(comparison.movimientos, categorias) : null;
+  const previousName = formatMonth(addMonths(selected, -1));
+  const previousLabel = comparison?.untilDay ? `el 1 y el ${comparison.untilDay} de ${previousName}` : previousName;
+  const change = previous ? Math.round((report.totalGastos - previous.totalGastos) * 100) / 100 : 0;
+  const chart = months.slice(1).map((item) => ({
+    year: item.year,
+    month: item.month,
+    total: buildReport(item.movimientos, categorias).totalGastos,
+  }));
 
   return (
     <>
-      <Card>
-        <ThemedText type="small">Balance mensual</ThemedText>
-        <ThemedText type="subtitle" style={{ color: balanceColor }}>
-          {formatCurrency(report.balance)}
+      <Card hero>
+        <ThemedText type="small" themeColor="onHeroMuted">
+          Gastaste
         </ThemedText>
+        <ThemedText type="amount" themeColor="onHero" numberOfLines={1} adjustsFontSizeToFit>
+          {formatCurrency(report.totalGastos)}
+        </ThemedText>
+        {previous ? (
+          <ThemedText type="small" themeColor="onHeroMuted">
+            {change === 0
+              ? `Lo mismo que ${comparison?.untilDay ? 'entre ' : 'en '}${previousLabel}`
+              : `${formatCurrency(Math.abs(change))} ${change > 0 ? 'más' : 'menos'} que ${comparison?.untilDay ? 'entre ' : 'en '}${previousLabel}`}
+          </ThemedText>
+        ) : null}
       </Card>
 
-      <View style={styles.summaryGrid}>
-        <Card style={styles.summaryCard}>
-          <ThemedText type="small">Ingresos</ThemedText>
-          <ThemedText
-            type="smallBold"
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            style={{ color: Palette.success }}>
-            {formatCurrency(report.totalIngresos)}
-          </ThemedText>
-        </Card>
-        <Card style={styles.summaryCard}>
-          <ThemedText type="small">Gastos</ThemedText>
-          <ThemedText
-            type="smallBold"
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            style={{ color: Palette.danger }}>
-            {formatCurrency(report.totalGastos)}
-          </ThemedText>
-        </Card>
-      </View>
+      <Card>
+        <AmountRow label="Ingresos" value={formatCurrency(report.totalIngresos)} />
+        <AmountRow
+          strong
+          label={report.balance < 0 ? 'Gastaste más de lo que recibiste' : 'Diferencia'}
+          value={formatCurrency(Math.abs(report.balance))}
+          color={report.balance < 0 ? 'danger' : 'text'}
+        />
+      </Card>
 
-      {report.porCategoria.length === 0 ? (
-        <EmptyState message="No hay movimientos registrados en este mes." />
+      {chart.some(({ total }) => total > 0) ? (
+        <Card>
+          <ThemedText type="heading">Gastos por mes</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Toca un mes para verlo.
+          </ThemedText>
+          <MonthlyChart months={chart} selected={selected} onSelect={onSelect} />
+        </Card>
       ) : null}
 
-      <CategorySection tipo="gasto" items={gastos} maxValue={maxCategoryTotal} />
-      <CategorySection tipo="ingreso" items={ingresos} maxValue={maxCategoryTotal} />
-      <ReportHistory entries={report.historial} />
+      {report.porCategoria.length === 0 ? <EmptyState message="No hay movimientos en este mes." /> : null}
+      {(['gasto', 'ingreso'] as const).map((tipo) => (
+        <CategorySection
+          key={`${tipo}:${selected.year}-${selected.month}`}
+          title={tipo === 'gasto' ? 'En qué gastaste' : 'De dónde vino tu dinero'}
+          items={report.porCategoria.filter((item) => item.tipo === tipo)}
+          total={tipo === 'gasto' ? report.totalGastos : report.totalIngresos}
+          previous={previous?.porCategoria.filter((item) => item.tipo === tipo) ?? null}
+        />
+      ))}
+      <ThemedText type="small" themeColor="textSecondary">
+        Pasar dinero entre tus cuentas o pagar una tarjeta no cuenta como gasto.
+      </ThemedText>
     </>
   );
 }
 
-function CategorySection({
-  tipo,
-  items,
-  maxValue,
-}: {
-  tipo: TipoMovimiento;
-  items: CategoryReport[];
-  maxValue: number;
-}) {
-  const title = tipo === 'gasto' ? 'Gastos por categoría' : 'Ingresos por categoría';
-  const emptyMessage = tipo === 'gasto' ? 'No hay gastos en este mes.' : 'No hay ingresos en este mes.';
-  const color = tipo === 'gasto' ? Palette.danger : Palette.success;
-
-  return (
-    <View style={styles.categorySection}>
-      <ThemedText type="default" style={styles.sectionTitle}>
-        {title}
-      </ThemedText>
-      {items.length === 0 ? (
-        <ThemedText type="small" themeColor="textSecondary">
-          {emptyMessage}
-        </ThemedText>
-      ) : (
-        items.map((item) => (
-          <Card key={`${item.tipo}:${item.categoria?.id ?? item.nombreCategoria}`} style={styles.categoryCard}>
-            <View style={styles.categoryHeader}>
-              <ThemedText type="smallBold" numberOfLines={1} style={styles.categoryName}>
-                {item.nombreCategoria}
-              </ThemedText>
-              <ThemedText type="smallBold" numberOfLines={1} style={{ color }}>
-                {formatCurrency(item.total)}
-              </ThemedText>
-            </View>
-            <ProgressBar value={item.total} max={maxValue} color={color} />
-          </Card>
-        ))
-      )}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  monthSelector: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  monthButton: {
-    minWidth: 48,
-    minHeight: 48,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  monthLabel: {
-    flex: 1,
-    textAlign: 'center',
-  },
-  summaryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  summaryCard: {
-    flexBasis: '45%',
-    flexGrow: 1,
-  },
-  categorySection: {
-    gap: 8,
-  },
-  categoryCard: {
-    gap: 10,
-  },
-  categoryHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  categoryName: {
-    flex: 1,
-  },
-  sectionTitle: {
-    fontWeight: '700',
-  },
+  monthSelector: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

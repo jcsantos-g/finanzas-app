@@ -3,66 +3,65 @@
 > Además de este archivo, lee `AGENTS.md` (reglas específicas de Expo: usar `npx expo install`, consultar docs versionadas, etc.).
 
 App móvil de finanzas personales. React Native + Expo + TypeScript + Expo Router + Supabase (PostgreSQL, Auth, RLS).
-Proyecto final de curso, equipo de 4. Prioridad: **app funcional y estable**, no funcionalidades extra.
+Proyecto personal.
+
+**El funcionamiento aprobado está en `docs/funcionamiento.md`, con reglas numeradas.** Si algo lo contradice, manda ese documento. Se construye por pasos (sección 12): los cinco ya están. No agregar nada de la sección 13 sin que el usuario lo pida.
+
+El repositorio es público: no escribir datos financieros reales en código, pruebas ni documentos.
 
 ## Estructura de carpetas
 
 ```
-src/app/                # Rutas de Expo Router (pantallas delgadas, sin lógica); grupos (auth) y (app)
+src/app/                # Rutas de Expo Router (pantallas delgadas, sin lógica); grupos (auth) y (app), con las pestañas en (app)/(tabs)
 src/
-  components/ui/        # Componentes compartidos (dueño: Integrante 1)
-  lib/                  # supabase.ts, formatters.ts, dates.ts, validators.ts (dueño: Integrante 1)
-  types/                # Tipos compartidos y de base de datos (dueño: Integrante 1)
+  components/ui/        # Componentes compartidos
+  hooks/                # useTheme, useFocusLoad (carga al mostrar la pantalla)
+  lib/                  # supabase.ts, formatters.ts, dates.ts, validators.ts, errors.ts
+  types/                # Tipos de la base de datos
   features/
-    auth/               # Integrante 1
-    dashboard/          # Integrante 1
-    categories/         # Integrante 1 (listCategories, useCategories; compartido por todos)
-    balance/            # Integrante 1 (dinero disponible: BalanceCard, useAvailableBalance)
-    transactions/       # Integrante 2
-    recurring/          # Integrante 3
-    budgets/            # Integrante 3
-    reports/            # Integrante 4
-  # Cada feature: components/, hooks/, service.ts, types.ts (solo si es local)
-docs/                   # Documentación (arquitectura, base de datos, pruebas, trazabilidad)
-supabase/migrations/    # Esquema SQL (dueño: Integrante 1)
+    accounts/           # Cuentas y traspasos
+    plan/               # Ingresos fijos, pagos, dinero para vivir, ahorro y Mi plan (allocation.ts = reparto, cards.ts = tarjetas)
+    alerts/             # Avisos programados en el teléfono (alerts.ts = cuáles y cuándo)
+    settings/           # Moneda y registro automático al abrir la app (AppDataProvider)
+    transactions/       # Movimientos: lista única (movement-list.ts) y formulario del botón "+"
+    home/               # Inicio: dinero para gastar, traspasos sugeridos, pagos y primeros pasos
+    categories/  auth/  reports/
+docs/                   # Documentación
+supabase/migrations/    # Esquema SQL
 ```
 
 ## Reglas obligatorias
 
 1. **Reutiliza antes de crear.** Antes de escribir un botón, input, tarjeta, selector, modal o estado vacío, revisa `docs/components.md` y `src/components/ui/`. Nunca crees un duplicado dentro de una feature.
-2. Si hace falta un componente genérico que no existe, **no lo crees en tu feature**: propónlo al Integrante 1 (PR pequeño a `src/components/ui/`).
-3. **No modifiques** `src/types/`, `src/lib/`, `src/components/ui/` ni las tablas/RLS sin coordinar con el Integrante 1.
+2. Si hace falta un componente genérico que no existe, créalo en `src/components/ui/` y agrégalo a `docs/components.md`.
+3. Los cambios de base de datos van en una **migración nueva**; no edites una ya aplicada.
 4. **Acceso a datos solo en `features/<x>/service.ts`** usando el cliente de `src/lib/supabase.ts`. Las pantallas y componentes nunca llaman a Supabase directamente.
 5. **TypeScript estricto**: sin `any`, sin `@ts-ignore`. Usa los tipos de `src/types/`.
-6. **Formato siempre vía utilidades**: montos con `formatCurrency`, fechas con `formatDate`. No formatees a mano.
+6. **Formato siempre vía utilidades**: montos con `formatCurrency`, fechas con `formatDate`, meses con `formatMonth`. No formatees a mano.
 7. **Nunca** pongas claves o secretos en el código. Variables `EXPO_PUBLIC_*` solo para la URL y la anon key de Supabase. Las credenciales de IA van solo en Edge Functions.
-8. No agregues dependencias nuevas sin avisar al equipo.
+8. No agregues dependencias nuevas sin consultarlo.
 9. Textos de interfaz en español. La **base de datos y sus tipos** (`src/types/database.ts`) usan nombres en español (`movimientos`, `monto`, `tipo = 'gasto'`); funciones, hooks y componentes del código se nombran en inglés.
-10. No dejes `console.log` ni código comentado en los PR.
+10. **Colores solo desde el tema**: `useTheme()` o `themeColor` en `ThemedText`. Nunca un color escrito en una pantalla: debe verse bien en claro y oscuro.
+11. No dejes `console.log` ni código comentado en los PR.
 
 ## Modelo de datos (resumen)
 
-Tablas (en español): `categorias`, `movimientos`, `movimientos_recurrentes`, `presupuestos`. Todas con `usuario_id` y RLS. Equivalencias con el documento de requerimientos en `docs/database.md`.
-- `movimientos.tipo`: `ingreso` | `gasto`. `origen`: `manual` | `recurrente` | `ia`.
-- `movimientos_recurrentes.frecuencia`: `semanal` | `quincenal` | `mensual`.
-- `presupuestos.categoria_id` es `NULL` para el presupuesto general. Un presupuesto general y uno por categoría por mes.
-- Totales, saldo y porcentajes **se calculan**, no se guardan.
+Tablas (en español), todas con `usuario_id` y RLS: `categorias`, `cuentas`, `traspasos`, `movimientos`, `movimientos_recurrentes`, `para_vivir`, `cierres_vivir`, `ahorros`, `preferencias`. `presupuestos` ya no se usa. Detalle en `docs/database.md`.
+- `movimientos_recurrentes` guarda los ingresos fijos (`tipo = 'ingreso'`) y los pagos (`tipo = 'gasto'`).
+- `frecuencia = 'quincenal'` significa cada 14 días. Los días fijos (15 y 30) son `mensual` con `dias_mes`.
+- Saldos, totales, lo que falta de una deuda y porcentajes **se calculan**, no se guardan.
 
 ## Reglas de negocio que el código debe respetar
 
-- **RN-02**: todo monto > 0 (validar en formulario y con `CHECK` en base de datos).
-- **Dinero disponible** = ingresos reales − gastos reales. Solo tabla `movimientos`. Ya está implementado en `features/balance` (función SQL `dinero_disponible`): reutilizarlo, no recalcularlo.
-- **Dashboard**: menú de tarjetas + únicamente el dinero disponible (decisión del equipo). Gráficos y estadísticas van en Reportes.
-- **RN-05/RN-11**: los recurrentes pendientes NO afectan saldo, presupuestos ni reportes.
-- **RN-06**: confirmar un recurrente crea un `movimiento` (`origen = 'recurrente'`, con `movimiento_recurrente_id` y `fecha_programada`) y avanza `proxima_fecha`.
-- **RN-07**: omitir no crea movimiento, solo avanza `proxima_fecha`.
-- **RN-08**: los vencidos siguen pendientes hasta que el usuario actúe.
-- **RN-09**: la siguiente fecha se calcula desde la fecha programada anterior, no desde hoy.
-- **RN-10**: si el día no existe en el mes (ej. 31), usar el último día de ese mes. Usar `addInterval` de `src/lib/dates.ts`; no reimplementar.
-- **Anti-duplicados**: confirmar la misma ocurrencia dos veces no debe crear dos movimientos (restricción única sobre `movimiento_recurrente_id` + `fecha_programada`).
-- **RN-12**: presupuestos consideran solo gastos reales del mes.
-- **RN-13**: nada extraído por IA se guarda sin confirmación del usuario. La foto del ticket nunca se almacena.
-- **RN-14**: aislamiento por usuario garantizado por RLS, no solo por filtros en el cliente.
+- Todo monto > 0 (validar en formulario y con `CHECK` en la base).
+- **Dinero disponible** = saldo de cuentas diarias y efectivo (función `dinero_disponible`). El ahorro y las tarjetas no cuentan.
+- Un traspaso entre cuentas propias no es ingreso ni gasto. Pagar una tarjeta es un traspaso: el gasto se cuenta el día de la compra.
+- Lo programado no afecta saldos ni reportes hasta registrarse en `movimientos`.
+- Registrar u omitir una fecha se hace solo con `resolver_programacion` y `registrar_automaticos`: avanzan la fecha y evitan duplicados en una transacción.
+- El reparto de Mi plan se calcula en `features/plan/allocation.ts` (en centavos) y no se guarda. Solo se guardan los ajustes del usuario.
+- La siguiente fecha se calcula **solo en la base** (`siguiente_fecha`), desde la fecha programada y no desde hoy. Si el día no existe en el mes, usa el último.
+- El aislamiento por usuario lo garantiza RLS, no solo los filtros del cliente.
+- Nada extraído por IA se guarda sin confirmación del usuario. La foto de un ticket nunca se almacena.
 
 ## Git
 
@@ -76,4 +75,3 @@ Tablas (en español): `categorias`, `movimientos`, `movimientos_recurrentes`, `p
 - [ ] `npm run check` sin errores (tipos + linter + pruebas)
 - [ ] Probado en dispositivo o emulador
 - [ ] Usa componentes de `components/ui`
-- [ ] Registrado en `docs/ai-log.md` si se usó IA
