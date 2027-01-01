@@ -22,9 +22,10 @@ src/
     accounts/           # Cuentas y traspasos
     plan/               # Ingresos fijos, pagos, dinero para vivir, ahorro y Mi plan (allocation.ts = reparto, cards.ts = tarjetas)
     alerts/             # Avisos programados en el teléfono (alerts.ts = cuáles y cuándo)
-    settings/           # Moneda y registro automático al abrir la app (AppDataProvider)
+    settings/           # Moneda y cierre de periodos al abrir la app (AppDataProvider)
     transactions/       # Movimientos: lista única (movement-list.ts) y formulario del botón "+"
-    home/               # Inicio: dinero para gastar, traspasos sugeridos, pagos y primeros pasos
+    home/               # Inicio: total en cuentas, primeros pasos, por confirmar, resumen del plan y pagos
+    updates/            # Actualizaciones automáticas (docs/actualizaciones.md)
     categories/  auth/  reports/
 docs/                   # Documentación
 supabase/migrations/    # Esquema SQL
@@ -57,11 +58,16 @@ Tablas (en español), todas con `usuario_id` y RLS: `categorias`, `cuentas`, `tr
 - **Dinero disponible** = saldo de cuentas diarias y efectivo (función `dinero_disponible`). El ahorro y las tarjetas no cuentan.
 - Un traspaso entre cuentas propias no es ingreso ni gasto. Pagar una tarjeta es un traspaso: el gasto se cuenta el día de la compra.
 - Lo programado no afecta saldos ni reportes hasta registrarse en `movimientos`.
-- Registrar u omitir una fecha se hace solo con `resolver_programacion` y `registrar_automaticos`: avanzan la fecha y evitan duplicados en una transacción.
+- Ningún ingreso fijo ni pago se registra sin que el usuario lo confirme (I-02, P-03). La app ya no usa `registrar_automaticos`.
+- Registrar u omitir una fecha se hace solo con `resolver_programacion`: avanza la fecha y evita duplicados en una transacción.
 - El reparto de Mi plan se calcula en `features/plan/allocation.ts` (en centavos) y no se guarda. Solo se guardan los ajustes del usuario.
 - La siguiente fecha se calcula **solo en la base** (`siguiente_fecha`), desde la fecha programada y no desde hoy. Si el día no existe en el mes, usa el último.
 - El aislamiento por usuario lo garantiza RLS, no solo los filtros del cliente.
 - Nada extraído por IA se guarda sin confirmación del usuario. La foto de un ticket nunca se almacena.
+
+## Actualizaciones
+
+- Si un cambio toca algo nativo (librería nativa, SDK, permisos, `plugins`), sube `version` y `android.versionCode` en `app.json` y genera una APK. Lo demás se publica con `npm run publicar` (ver `docs/actualizaciones.md`).
 
 ## Git
 

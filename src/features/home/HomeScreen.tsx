@@ -13,6 +13,7 @@ import { PendingList } from '@/features/plan/components/PendingList';
 import { ScheduleCard } from '@/features/plan/components/ScheduleCard';
 import { useScheduleActions } from '@/features/plan/hooks';
 import { confirmSaving } from '@/features/plan/service';
+import { UpdateCard } from '@/features/updates/UpdateCard';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { todayIso } from '@/lib/dates';
 import { getErrorMessage } from '@/lib/errors';
@@ -71,6 +72,7 @@ export function HomeScreen() {
 
   return (
     <ScreenContainer scroll>
+      <UpdateCard />
       {error ? <ErrorState message={error} onRetry={() => void reload()} /> : null}
       {loading && !data ? <LoadingState message="Calculando tu dinero..." /> : null}
 

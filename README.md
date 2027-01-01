@@ -48,4 +48,5 @@ docs/                    Documentación del proyecto
 | [docs/architecture.md](docs/architecture.md) | Capas, flujo de datos y decisiones técnicas |
 | [docs/database.md](docs/database.md) | Modelo de datos, RLS y decisiones de diseño |
 | [docs/funcionamiento.md](docs/funcionamiento.md) | Qué hace la app y con qué reglas |
+| [docs/actualizaciones.md](docs/actualizaciones.md) | Publicar actualizaciones y generar la APK |
 | [docs/components.md](docs/components.md) | Catálogo de componentes compartidos |

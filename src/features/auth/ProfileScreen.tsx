@@ -7,6 +7,7 @@ import { Button, ListGroup, ListItem, ScreenContainer } from '@/components/ui';
 import { AlertsSelector } from '@/features/alerts/AlertsSelector';
 import { CurrencySelector } from '@/features/settings/CurrencySelector';
 import { CutOrderSelector } from '@/features/settings/CutOrderSelector';
+import { describeVersion } from '@/features/updates/service';
 
 import { useAuth } from './AuthProvider';
 import { authErrorMessage } from './errors';
@@ -34,6 +35,9 @@ export function ProfileScreen() {
       <CutOrderSelector />
       <AlertsSelector />
       <Button label="Cerrar sesión" variant="danger" onPress={() => void onSignOut()} />
+      <ThemedText type="small" themeColor="textSecondary">
+        {describeVersion()}
+      </ThemedText>
       {__DEV__ ? (
         <Link href="/dev-components">
           <ThemedText type="link">Ver catálogo de componentes (solo desarrollo)</ThemedText>
