@@ -47,7 +47,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "lint": "expo lint",
-    "publicar": "npm run check && npx eas-cli@latest update --channel preview --environment preview --platform android",
+    "publicar": "npm run check && npx eas-cli@latest update --channel preview --environment preview --platform android --input-dir .expo/publicacion",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "check": "npm run typecheck && npm run lint && npm run test"
