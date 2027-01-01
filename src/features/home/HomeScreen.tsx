@@ -3,14 +3,15 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { AmountRow, Button, Card, ErrorState, LoadingState, ScreenContainer, UndoCard } from '@/components/ui';
+import { AmountRow, Button, Card, ErrorState, ListGroup, LoadingState, ScreenContainer, UndoCard } from '@/components/ui';
 import { TotalCard } from '@/features/accounts/components/TotalCard';
 import { createTransfer, deleteTransfer } from '@/features/accounts/service';
 import { AlertsPrompt } from '@/features/alerts/AlertsPrompt';
 import type { PlanLine, PlanPeriod } from '@/features/plan/allocation';
 import { AutomaticList } from '@/features/plan/components/AutomaticList';
 import { PendingList } from '@/features/plan/components/PendingList';
-import { ScheduleCard } from '@/features/plan/components/ScheduleCard';
+import { ScheduleRow } from '@/features/plan/components/ScheduleRow';
+import { fundingOf, scheduleFunding } from '@/features/plan/funding';
 import { useScheduleActions } from '@/features/plan/hooks';
 import { confirmSaving } from '@/features/plan/service';
 import { UpdateCard } from '@/features/updates/UpdateCard';
@@ -25,13 +26,23 @@ import { loadHome } from './service';
 
 const money = (cents: number) => formatCurrency(cents / 100);
 
+/** Indica que la tarjeta se puede tocar. */
+const SeeMore = () => (
+  <ThemedText type="smallBold" themeColor="primary">
+    Ver ›
+  </ThemedText>
+);
+
 /** Resumen del plan. El detalle está en Mi plan. */
 function PlanCard({ period, onPress }: { period: PlanPeriod; onPress: () => void }) {
   const sum = (lines: PlanLine[]) => lines.reduce((total, { amount }) => total + amount, 0);
   const living = sum(period.lines.filter(({ kind, due }) => kind === 'vivir' && due === null));
   return (
     <Card onPress={onPress}>
-      <ThemedText type="heading">{`Tu plan hasta el ${formatDate(period.end)}`}</ThemedText>
+      <View style={styles.header}>
+        <ThemedText type="heading">{`Tu plan hasta el ${formatDate(period.end)}`}</ThemedText>
+        <SeeMore />
+      </View>
       <AmountRow label="Apartado para pagos y ahorro" value={money(sum(period.lines) - living)} />
       <AmountRow label="Para vivir" value={money(living)} />
       <AmountRow label="Sobrante" value={money(period.leftover)} />
@@ -39,6 +50,15 @@ function PlanCard({ period, onPress }: { period: PlanPeriod; onPress: () => void
     </Card>
   );
 }
+
+const TransferLabel = ({ label, amount }: { label: string; amount: number }) => (
+  <View style={styles.transferLabel}>
+    <ThemedText type="small" themeColor="textSecondary">
+      {label}
+    </ThemedText>
+    <ThemedText type="smallBold">{money(amount)}</ThemedText>
+  </View>
+);
 
 export function HomeScreen() {
   const router = useRouter();
@@ -68,6 +88,8 @@ export function HomeScreen() {
   const current = data?.current;
   const savings = current?.lines.filter(({ kind, amount }) => kind === 'ahorro' && amount > 0) ?? [];
   const suggested = data?.plan.transfers ?? [];
+  // Con un ingreso por confirmar, el riesgo sería una falsa alarma.
+  const atRisk = data?.plan.awaitsIncome ? [] : (current?.atRisk ?? []);
   const busy = saving || loading;
 
   return (
@@ -78,22 +100,24 @@ export function HomeScreen() {
 
       {data ? (
         <>
+          {atRisk.length > 0 ? (
+            <Card onPress={() => router.push('/plan')}>
+              {atRisk.map(({ name, due, missing }) => (
+                <ThemedText key={`${name}:${due}`} type="smallBold" themeColor="danger">
+                  {`${name} (${formatDate(due)}) en riesgo: faltan ${money(missing)}`}
+                </ThemedText>
+              ))}
+              <SeeMore />
+            </Card>
+          ) : null}
           <TotalCard accounts={data.accounts} onPress={() => router.push('/accounts')} />
           <SetupSteps setup={data.setup} onChanged={() => void reload()} />
-          <PendingList schedules={data.pending} actions={pendingActions} />
+          <PendingList schedules={data.pending} actions={pendingActions} plan={data.plan} />
           {/* Sin nada que apartar todavía no hay un plan que mostrar. */}
           {current && current.lines.length > 0 ? (
             <PlanCard period={current} onPress={() => router.push('/plan')} />
           ) : null}
 
-          {/* Con un ingreso por confirmar, el riesgo sería una falsa alarma. */}
-          {(data.plan.awaitsIncome ? [] : (current?.atRisk ?? [])).map(({ name, due, missing }) => (
-            <Card key={`${name}:${due}`} onPress={() => router.push('/plan')}>
-              <ThemedText type="smallBold" themeColor="danger">
-                {`${name} (${formatDate(due)}) en riesgo: faltan ${money(missing)}`}
-              </ThemedText>
-            </Card>
-          ))}
           {data.current ? <AlertsPrompt /> : null}
 
           {lastTransfer ? (
@@ -117,10 +141,11 @@ export function HomeScreen() {
               </ThemedText>
               {suggested.map(({ from, to, fromName, toName, amount }) => (
                 <View key={`${from}:${to}`} style={styles.transfer}>
-                  <AmountRow label={`${fromName} → ${toName}`} value={money(amount)} />
+                  <TransferLabel label={`${fromName} → ${toName}`} amount={amount} />
                   <Button
                     label="Ya lo pasé"
-                    variant="secondary"
+                    icon="check"
+                    small
                     disabled={busy}
                     onPress={() =>
                       void run(async () => ({
@@ -138,10 +163,11 @@ export function HomeScreen() {
               ))}
               {savings.map(({ id, name, amount }) => (
                 <View key={id} style={styles.transfer}>
-                  <AmountRow label={`Ahorro: ${name}`} value={money(amount)} />
+                  <TransferLabel label={`Ahorro: ${name}`} amount={amount} />
                   <Button
                     label="Ya lo ahorré"
-                    variant="secondary"
+                    icon="check"
+                    small
                     disabled={busy}
                     onPress={() => {
                       const saved = data.plan.savings.find((item) => item.id === id);
@@ -165,29 +191,43 @@ export function HomeScreen() {
             />
           ) : null}
           {upcomingActions.error ? <ErrorState message={upcomingActions.error} /> : null}
-          {data.payments.length + data.cards.length > 0 ? <ThemedText type="heading">Próximos pagos</ThemedText> : null}
-          {data.cards.map((card) => (
-            <CardPayment
-              key={`${card.id}:${card.statement?.due}:${card.statement?.amount}`}
-              card={card}
-              disabled={busy}
-              onPay={(amount) =>
-                void run(async () => {
-                  if (!card.payFrom) throw new Error('Elige en la tarjeta con qué cuenta la pagas.');
-                  const id = await createTransfer({
-                    cuenta_origen_id: card.payFrom,
-                    cuenta_destino_id: card.id,
-                    monto: amount,
-                    fecha: todayIso(),
-                  });
-                  return { id, label: `Pagaste ${formatCurrency(amount)} de ${card.name}.` };
-                })
-              }
-            />
-          ))}
-          {data.payments.map((payment) => (
-            <ScheduleCard key={`${payment.id}:${payment.proxima_fecha}`} {...upcomingActions.cardProps(payment)} />
-          ))}
+          {data.payments.length + data.cards.length > 0 ? (
+            <>
+              <ThemedText type="heading">Próximos pagos</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Toca uno para ver el detalle y más opciones.
+              </ThemedText>
+            </>
+          ) : null}
+          <ListGroup>
+            {data.cards.map((card) => (
+              <CardPayment
+                key={`${card.id}:${card.statement?.due}:${card.statement?.amount}`}
+                card={card}
+                funding={card.statement ? fundingOf(data.plan.periods, { kind: 'tarjeta', id: card.id, due: card.statement.due }) : null}
+                disabled={busy}
+                onPay={(amount) =>
+                  void run(async () => {
+                    if (!card.payFrom) throw new Error('Elige en la tarjeta con qué cuenta la pagas.');
+                    const id = await createTransfer({
+                      cuenta_origen_id: card.payFrom,
+                      cuenta_destino_id: card.id,
+                      monto: amount,
+                      fecha: todayIso(),
+                    });
+                    return { id, label: `Pagaste ${formatCurrency(amount)} de ${card.name}.` };
+                  })
+                }
+              />
+            ))}
+            {data.payments.map((payment) => (
+              <ScheduleRow
+                key={`${payment.id}:${payment.proxima_fecha}`}
+                {...upcomingActions.rowProps(payment)}
+                funding={scheduleFunding(data.plan, payment)}
+              />
+            ))}
+          </ListGroup>
 
           {data.nextIncome ? (
             <ThemedText type="small" themeColor="textSecondary">
@@ -202,5 +242,7 @@ export function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  transfer: { gap: 6, marginTop: 8 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  transfer: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
+  transferLabel: { flex: 1 },
 });

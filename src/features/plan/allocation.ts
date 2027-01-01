@@ -34,7 +34,13 @@ export type LivingInput = {
 
 export type SavingInput = { id: string; name: string; monthly: number; evenly: boolean; createdOn: string };
 
-export type PaidInput = { due: string; paidOn: string; amount: number; frequency: Frecuencia | null };
+export type PaidInput = {
+  due: string;
+  paidOn: string;
+  amount: number;
+  frequency: Frecuencia | null;
+  createdOn?: string;
+};
 
 export type Period = {
   start: string;
@@ -77,6 +83,8 @@ export type PlanLine = {
   due: string | null;
   /** Lo que se aparta en este periodo (en el actual, incluye lo apartado antes). */
   amount: number;
+  /** Parte de `amount` que ya debía estar apartada de ingresos anteriores al periodo actual. */
+  earlier: number;
   /** Monto completo del pago o lo previsto antes de recortar. */
   total: number;
   isTreat: boolean;
@@ -88,7 +96,10 @@ export type PlanPeriod = {
   start: string;
   end: string;
   isCurrent: boolean;
+  /** Ingresos por llegar. */
   incomes: IncomeDate[];
+  /** Todos los ingresos del periodo, también los recibidos. */
+  sources: IncomeDate[];
   /** Saldo e ingresos por llegar en el periodo actual; ingresos en los siguientes. */
   available: number;
   lines: PlanLine[];
@@ -104,7 +115,8 @@ export type PlanPeriod = {
 const SHOWN = 4;
 const SIMULATED = 10;
 const GROUP_DAYS = 7;
-const SPREAD_MONTHS: Partial<Record<Frecuencia, number>> = { trimestral: 3, semestral: 6, anual: 12 };
+/** Pagos que se apartan poco a poco (R-02) y los meses de su ciclo. */
+export const SPREAD_MONTHS: Partial<Record<Frecuencia, number>> = { trimestral: 3, semestral: 6, anual: 12 };
 
 const dayNumber = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number);
@@ -305,9 +317,13 @@ export function buildPlan(input: PlanInput): PlanPeriod[] {
       if (amount <= 0) break;
       debtLeft -= amount;
       const byWork = new Map<number, number>();
+      let earlier = 0;
       for (const [index, part] of allocatePayment(payment, due, amount, periods)) {
         planned[index].committed += part;
-        if (index < current) carried += part;
+        if (index < current) {
+          carried += part;
+          earlier += part;
+        }
         const i = Math.max(index - current, 0);
         byWork.set(i, (byWork.get(i) ?? 0) + part);
       }
@@ -319,6 +335,7 @@ export function buildPlan(input: PlanInput): PlanPeriod[] {
           name: payment.name,
           due,
           amount: part,
+          earlier: i === 0 ? earlier : 0,
           total: amount,
           isTreat: false,
           pinned: payment.setAsideBefore !== null && !SPREAD_MONTHS[payment.frequency],
@@ -457,6 +474,7 @@ export function buildPlan(input: PlanInput): PlanPeriod[] {
       end: work.period.end,
       isCurrent: work.isCurrent,
       incomes: work.period.incomes.filter(({ date }) => !work.isCurrent || date > today),
+      sources: work.period.incomes,
       available: work.available,
       lines: work.lines,
       leftover: 0,
@@ -486,7 +504,7 @@ export function buildPlan(input: PlanInput): PlanPeriod[] {
 type PlannedIncome = { income: number; committed: number; i: number };
 
 /** Primer mes de un ahorro (número de mes): el actual solo cuenta si se creó en su primer periodo. */
-function firstSavingMonth({ createdOn }: SavingInput, periods: Period[]): number {
+export function firstSavingMonth({ createdOn }: SavingInput, periods: Period[]): number {
   let i = Math.max(periods.findLastIndex(({ start }) => start <= createdOn), 0);
   if (periods[i].isInitial && i + 1 < periods.length) i++;
   return monthIndex(periods[i].start) + (periods[i].indexInMonth > 0 ? 1 : 0);
@@ -521,5 +539,5 @@ function placeSaving(saving: SavingInput, month: number, planned: PlannedIncome[
 }
 
 function baseLine(kind: Exclude<PlanLine['kind'], 'pago'>, { id, name }: { id: string; name: string }) {
-  return { kind, id, name, due: null, isTreat: false, pinned: false };
+  return { kind, id, name, due: null, earlier: 0, isTreat: false, pinned: false };
 }

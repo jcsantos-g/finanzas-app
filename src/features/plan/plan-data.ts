@@ -18,6 +18,7 @@ import {
   type PlanPeriod,
 } from './allocation';
 import { cardStatus } from './cards';
+import type { FixedIncome } from './month';
 import { suggestTransfers } from './transfers';
 
 /** Días de historial que usa el plan. */
@@ -167,12 +168,16 @@ export function buildPlanInput(rows: PlanRows, today: string) {
     cards: cards.map((card) => cardStatus(cardInput(card, rows, historyStart), today)),
     paid: expenses
       .filter(isScheduled)
-      .map((movement) => ({
-        due: movement.fecha_programada ?? movement.fecha,
-        paidOn: movement.fecha,
-        amount: toCents(movement.monto),
-        frequency: scheduleById.get(movement.movimiento_recurrente_id ?? '')?.frecuencia ?? null,
-      })),
+      .map((movement) => {
+        const schedule = scheduleById.get(movement.movimiento_recurrente_id ?? '');
+        return {
+          due: movement.fecha_programada ?? movement.fecha,
+          paidOn: movement.fecha,
+          amount: toCents(movement.monto),
+          frequency: schedule?.frecuencia ?? null,
+          createdOn: schedule && localDate(schedule.creado_en),
+        };
+      }),
     netSince: (from) =>
       sum(
         movements.filter(({ fecha }) => fecha >= from),
@@ -205,9 +210,23 @@ export function buildPlanInput(rows: PlanRows, today: string) {
     cutFirst: rows.cutFirst,
   };
 
+  // Para el resumen del mes también cuenta lo que falta confirmar.
+  const fixedIncomes: FixedIncome[] = [
+    ...movements
+      .filter((movement) => movement.tipo === 'ingreso' && isScheduled(movement))
+      .map(({ fecha, fecha_programada, monto }) => ({ date: fecha_programada ?? fecha, amount: toCents(monto) })),
+    ...rows.dates.flatMap(({ programacion_id, fecha }) => {
+      const schedule = scheduleById.get(programacion_id);
+      return schedule?.tipo === 'ingreso' && inPlan(schedule)
+        ? [{ date: fecha, amount: toCents(schedule.monto_esperado) }]
+        : [];
+    }),
+  ];
+
   return {
     input,
     living,
+    fixedIncomes,
     /** Ingresos y pagos que no entran en el reparto por la cuenta que usan. */
     outside: active
       .filter((schedule) => !(schedule.tipo === 'gasto' ? canPay(schedule) : inPlan(schedule)))

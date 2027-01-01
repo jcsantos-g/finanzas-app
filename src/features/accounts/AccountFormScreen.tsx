@@ -259,7 +259,10 @@ export function AccountFormScreen() {
         destructive
         loading={saving}
         onConfirm={() => {
-          if (account) void run(() => deleteAccount(account.id));
+          if (account) {
+            // La pantalla de la cuenta ya no existe: se vuelve a la lista.
+            void run(() => deleteAccount(account.id), () => router.dismissTo('/accounts'));
+          }
         }}
         onCancel={() => setConfirmDelete(false)}
       />

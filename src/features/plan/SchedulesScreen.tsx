@@ -2,15 +2,16 @@ import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button, EmptyState, ErrorState, LoadingState, ScreenContainer, UndoCard } from '@/components/ui';
+import { Button, EmptyState, ErrorState, ListGroup, LoadingState, ScreenContainer, UndoCard } from '@/components/ui';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import type { TipoMovimiento } from '@/types/database';
 
 import { AutomaticList } from './components/AutomaticList';
-import { ScheduleCard } from './components/ScheduleCard';
+import { ScheduleRow } from './components/ScheduleRow';
+import { scheduleFunding } from './funding';
 import { useScheduleActions } from './hooks';
 import type { Schedule } from './schedule';
-import { listRecentAutomatic, listSchedules } from './service';
+import { listRecentAutomatic, listSchedules, loadPlan } from './service';
 
 const TEXTS = {
   ingreso: {
@@ -28,8 +29,13 @@ export function SchedulesScreen({ tipo }: { tipo: TipoMovimiento }) {
   const router = useRouter();
   const texts = TEXTS[tipo];
   const load = useCallback(async () => {
-    const [schedules, automatic] = await Promise.all([listSchedules(tipo), listRecentAutomatic(tipo)]);
-    return { schedules, automatic };
+    const [schedules, automatic, plan] = await Promise.all([
+      listSchedules(tipo),
+      listRecentAutomatic(tipo),
+      // Sin el plan se muestran igual los pagos; solo falta de qué ingreso salen.
+      tipo === 'gasto' ? loadPlan().catch(() => null) : null,
+    ]);
+    return { schedules, automatic, plan };
   }, [tipo]);
   const { data, loading, error, reload } = useFocusLoad(load, 'No se pudo cargar la lista.');
   const actions = useScheduleActions(reload);
@@ -39,13 +45,18 @@ export function SchedulesScreen({ tipo }: { tipo: TipoMovimiento }) {
   const inactive = schedules.filter(({ activo }) => !activo);
   // Al avanzar la fecha se reinicia el monto que se estaba escribiendo.
   const renderSchedule = (schedule: Schedule) => (
-    <ScheduleCard key={`${schedule.id}:${schedule.proxima_fecha}`} {...actions.cardProps(schedule)} />
+    <ScheduleRow
+      key={`${schedule.id}:${schedule.proxima_fecha}`}
+      {...actions.rowProps(schedule)}
+      funding={scheduleFunding(data?.plan ?? null, schedule)}
+    />
   );
 
   return (
     <ScreenContainer scroll>
       <Button
         label={texts.add}
+        icon="plus"
         onPress={() => router.push({ pathname: '/schedule-form', params: { type: tipo } })}
       />
       {actions.last ? (
@@ -58,9 +69,9 @@ export function SchedulesScreen({ tipo }: { tipo: TipoMovimiento }) {
       <AutomaticList movements={data?.automatic ?? []} />
       {data && schedules.length === 0 ? <EmptyState message={texts.empty} /> : null}
       {active.length > 0 ? <ThemedText type="heading">Próximas fechas</ThemedText> : null}
-      {active.map(renderSchedule)}
+      <ListGroup>{active.map(renderSchedule)}</ListGroup>
       {inactive.length > 0 ? <ThemedText type="heading">Pausados o terminados</ThemedText> : null}
-      {inactive.map(renderSchedule)}
+      <ListGroup>{inactive.map(renderSchedule)}</ListGroup>
     </ScreenContainer>
   );
 }

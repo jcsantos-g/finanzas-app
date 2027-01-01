@@ -1,14 +1,21 @@
 import { ThemedText } from '@/components/themed-text';
-import { ErrorState, UndoCard } from '@/components/ui';
+import { ErrorState, ListGroup, UndoCard } from '@/components/ui';
 
 import type { useScheduleActions } from '../hooks';
 import type { Schedule } from '../schedule';
-import { ScheduleCard } from './ScheduleCard';
+import { scheduleFunding } from '../funding';
+import type { Plan } from '../service';
+import { ScheduleRow } from './ScheduleRow';
 
-type Props = { schedules: Schedule[]; actions: ReturnType<typeof useScheduleActions> };
+type Props = {
+  schedules: Schedule[];
+  actions: ReturnType<typeof useScheduleActions>;
+  /** Para mostrar de qué ingreso sale cada pago. */
+  plan?: Plan;
+};
 
 /** Ingresos y pagos cuya fecha ya llegó. Nada se registra hasta que el usuario lo confirma (I-02, P-03). */
-export function PendingList({ schedules, actions }: Props) {
+export function PendingList({ schedules, actions, plan }: Props) {
   return (
     <>
       {actions.last ? (
@@ -23,9 +30,15 @@ export function PendingList({ schedules, actions }: Props) {
           </ThemedText>
         </>
       ) : null}
-      {schedules.map((schedule) => (
-        <ScheduleCard key={`${schedule.id}:${schedule.proxima_fecha}`} {...actions.cardProps(schedule)} />
-      ))}
+      <ListGroup>
+        {schedules.map((schedule) => (
+          <ScheduleRow
+            key={`${schedule.id}:${schedule.proxima_fecha}`}
+            {...actions.rowProps(schedule)}
+            funding={scheduleFunding(plan ?? null, schedule)}
+          />
+        ))}
+      </ListGroup>
     </>
   );
 }

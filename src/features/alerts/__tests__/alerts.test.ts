@@ -15,10 +15,10 @@ const on = (fecha: string) => ({ programacion_id: 'luz', fecha });
 const summary = (input: Partial<Input>, firstDay = '2026-03-10') =>
   buildAlerts({ ...empty, ...input }, firstDay).map(({ date, title }) => `${date} ${title}`);
 
-const line = { id: 'x', name: 'x', due: null, total: 0, isTreat: false, pinned: false };
+const line = { id: 'x', name: 'x', due: null, total: 0, earlier: 0, isTreat: false, pinned: false };
 const period: Input['periods'][number] = {
   start: '2026-03-15', end: '2026-03-29', isCurrent: false, available: 60000, leftover: 0, cushion: 0, atRisk: [],
-  pinnedProblem: false,
+  pinnedProblem: false, sources: [],
   incomes: [{ id: 's', name: 'Sueldo', date: '2026-03-15', amount: 60000, group: true }],
   lines: [
     { ...line, kind: 'pago', due: '2026-03-20', amount: 4000 },

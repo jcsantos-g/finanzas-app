@@ -5,10 +5,13 @@ import { ThemedText } from '@/components/themed-text';
 import {
   Button,
   CategoryPicker,
+  Collapsible,
   ConfirmModal,
+  DatePickerField,
   ErrorState,
   LoadingState,
   MoneyInput,
+  MonthDayPicker,
   OptionSelector,
   ScreenContainer,
   TextField,
@@ -17,14 +20,16 @@ import { isUsable, listAccounts, type Account } from '@/features/accounts/servic
 import { listCategories } from '@/features/categories/service';
 import { todayIso } from '@/lib/dates';
 import { getErrorMessage } from '@/lib/errors';
-import type { Categoria } from '@/types/database';
+import type { Categoria, Frecuencia } from '@/types/database';
 
 import {
   buildScheduleInput,
   canSplitByHand,
+  describeOptions,
   emptyForm,
   formFromSchedule,
   FREQUENCY_OPTIONS,
+  rankCategories,
   type Schedule,
   type ScheduleForm,
 } from './schedule';
@@ -53,13 +58,14 @@ export function ScheduleFormScreen() {
 
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [form, setForm] = useState<ScheduleForm | null>(null);
+  const [allFrequencies, setAllFrequencies] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    Promise.all([listAccounts(), listCategories(tipo), id ? listSchedules(tipo) : []])
+    Promise.all([listAccounts(), listCategories(tipo), listSchedules(tipo)])
       .then(([accounts, categories, schedules]) => {
         if (!active) return;
         const schedule = schedules.find((item) => item.id === id) ?? null;
@@ -69,7 +75,7 @@ export function ScheduleFormScreen() {
             account.id === schedule?.cuenta_id || (isUsable(account) && !(isIncome && account.tipo === 'tarjeta')),
         );
         if (available.length === 0) throw new Error('Crea una cuenta primero.');
-        setLoaded({ schedule, categories, accounts: available });
+        setLoaded({ schedule, categories: rankCategories(categories, schedules), accounts: available });
         setForm(
           schedule
             ? formFromSchedule(schedule)
@@ -104,6 +110,7 @@ export function ScheduleFormScreen() {
   }
 
   const { schedule, categories, accounts } = loaded;
+  const accountName = accounts.find((account) => account.id === form.accountId)?.nombre ?? 'tu cuenta';
   const update = (changes: Partial<ScheduleForm>) => setForm({ ...form, ...changes });
 
   async function save(current: ScheduleForm) {
@@ -124,108 +131,119 @@ export function ScheduleFormScreen() {
       />
       <MoneyInput label="Monto" value={form.amount} onChange={(amount) => update({ amount })} />
       <OptionSelector
-        label="¿El monto cambia cada vez?"
-        options={[...YES_NO]}
-        value={toOption(form.variable)}
-        onChange={(value) => update({ variable: value === 'si' })}
-      />
-      <OptionSelector
         label="¿Cada cuánto?"
-        options={FREQUENCY_OPTIONS}
-        value={form.frequency}
-        onChange={(frequency) => update({ frequency })}
+        options={
+          allFrequencies || form.frequency !== 'mensual'
+            ? FREQUENCY_OPTIONS
+            : [FREQUENCY_OPTIONS[0], { value: 'otra', label: 'Otra frecuencia' }]
+        }
+        value={form.frequency as Frecuencia | 'otra'}
+        onChange={(frequency) => {
+          setAllFrequencies(true);
+          if (frequency !== 'otra') update({ frequency });
+        }}
       />
       {form.frequency === 'mensual' ? (
-        <TextField
-          label="Días del mes, separados por comas"
+        <MonthDayPicker
+          label={isIncome ? '¿Qué días llega?' : '¿Qué día se paga?'}
           value={form.monthDays}
-          onChangeText={(monthDays) => update({ monthDays })}
-          placeholder={isIncome ? 'Ej. 15, 30' : 'Ej. 5'}
+          onChange={(monthDays) => update({ monthDays })}
         />
       ) : (
-        <TextField
-          label="Próxima fecha (DD/MM/AAAA)"
+        <DatePickerField
+          label="Próxima fecha"
           value={form.nextDate}
-          onChangeText={(nextDate) => update({ nextDate })}
-          placeholder="DD/MM/AAAA"
+          minDate={todayIso()}
+          onChange={(nextDate) => update({ nextDate })}
         />
       )}
-      {isIncome ? null : (
-        <OptionSelector
-          label="¿Cómo se paga?"
-          options={[
-            { value: 'no', label: 'Lo pago yo' },
-            { value: 'si', label: 'Se cobra solo' },
-          ]}
-          value={toOption(form.automatic)}
-          onChange={(value) => update({ automatic: value === 'si' })}
-        />
-      )}
-      <ThemedText type="small" themeColor="textSecondary">
-        {`En cada fecha la app te preguntará si ${isIncome ? 'lo recibiste' : form.automatic ? 'se cobró' : 'lo pagaste'}. Nada se registra sin que lo confirmes.`}
-      </ThemedText>
-      {accounts.length > 1 ? (
-        <OptionSelector
-          label={isIncome ? '¿A qué cuenta llega?' : '¿De qué cuenta sale?'}
-          options={accounts.map((account) => ({ value: account.id, label: account.nombre }))}
-          value={form.accountId}
-          onChange={(accountId) => update({ accountId })}
-        />
-      ) : null}
       <CategoryPicker
         categories={categories}
+        limit={5}
         value={form.categoryId}
         onChange={(categoryId) => update({ categoryId })}
       />
-      {!isIncome ? (
-        <OptionSelector
-          label="¿Es una deuda que se termina?"
-          options={[...YES_NO]}
-          value={toOption(form.isDebt)}
-          onChange={(value) => update({ isDebt: value === 'si' })}
-        />
-      ) : null}
-      {form.isDebt ? (
-        <MoneyInput
-          label="¿Cuánto falta por pagar en total?"
-          value={form.debtLeft}
-          onChange={(debtLeft) => update({ debtLeft })}
-        />
-      ) : null}
 
-      {isIncome ? (
+      <Collapsible title="Más opciones" summary={describeOptions(form, accountName)}>
         <OptionSelector
-          label="Si llega a pocos días de otro ingreso"
-          options={[
-            { value: 'si', label: 'Repartirlos juntos' },
-            { value: 'no', label: 'Por separado' },
-          ]}
-          value={toOption(form.group)}
-          onChange={(value) => update({ group: value === 'si' })}
+          label="¿El monto cambia cada vez?"
+          options={[...YES_NO]}
+          value={toOption(form.variable)}
+          onChange={(value) => update({ variable: value === 'si' })}
         />
-      ) : canSplitByHand(form.frequency) ? (
-        <OptionSelector
-          label="¿De qué ingreso se aparta?"
-          options={[
-            { value: 'no', label: 'Automático' },
-            { value: 'si', label: 'Lo decido yo' },
-          ]}
-          value={toOption(form.splitByHand)}
-          onChange={(value) => update({ splitByHand: value === 'si' })}
-        />
-      ) : null}
-      {!isIncome && form.splitByHand && canSplitByHand(form.frequency) ? (
-        <>
-          <MoneyInput
-            label="Apartar un ingreso antes"
-            value={form.setAsideBefore}
-            onChange={(setAsideBefore) => update({ setAsideBefore })}
+        {isIncome ? null : (
+          <OptionSelector
+            label="¿Cómo se paga?"
+            options={[
+              { value: 'no', label: 'Lo pago yo' },
+              { value: 'si', label: 'Se cobra solo' },
+            ]}
+            value={toOption(form.automatic)}
+            onChange={(value) => update({ automatic: value === 'si' })}
           />
-          <ThemedText type="small" themeColor="textSecondary">
-            El resto sale del último ingreso antes de la fecha. Vacío = todo sale de ese ingreso.
-          </ThemedText>
-        </>
-      ) : null}
+        )}
+        {accounts.length > 1 ? (
+          <OptionSelector
+            label={isIncome ? '¿A qué cuenta llega?' : '¿De qué cuenta sale?'}
+            options={accounts.map((account) => ({ value: account.id, label: account.nombre }))}
+            value={form.accountId}
+            onChange={(accountId) => update({ accountId })}
+          />
+        ) : null}
+        {isIncome ? (
+          <OptionSelector
+            label="Si llega a pocos días de otro ingreso"
+            options={[
+              { value: 'si', label: 'Repartirlos juntos' },
+              { value: 'no', label: 'Por separado' },
+            ]}
+            value={toOption(form.group)}
+            onChange={(value) => update({ group: value === 'si' })}
+          />
+        ) : (
+          <>
+            <OptionSelector
+              label="¿Es una deuda que se termina?"
+              options={[...YES_NO]}
+              value={toOption(form.isDebt)}
+              onChange={(value) => update({ isDebt: value === 'si' })}
+            />
+            {form.isDebt ? (
+              <MoneyInput
+                label="¿Cuánto falta por pagar en total?"
+                value={form.debtLeft}
+                onChange={(debtLeft) => update({ debtLeft })}
+              />
+            ) : null}
+            {canSplitByHand(form.frequency) ? (
+              <OptionSelector
+                label="¿De qué ingreso se aparta?"
+                options={[
+                  { value: 'no', label: 'Automático' },
+                  { value: 'si', label: 'Lo decido yo' },
+                ]}
+                value={toOption(form.splitByHand)}
+                onChange={(value) => update({ splitByHand: value === 'si' })}
+              />
+            ) : null}
+            {form.splitByHand && canSplitByHand(form.frequency) ? (
+              <>
+                <MoneyInput
+                  label="Apartar un ingreso antes"
+                  value={form.setAsideBefore}
+                  onChange={(setAsideBefore) => update({ setAsideBefore })}
+                />
+                <ThemedText type="small" themeColor="textSecondary">
+                  El resto sale del último ingreso antes de la fecha. Vacío = todo sale de ese ingreso.
+                </ThemedText>
+              </>
+            ) : null}
+          </>
+        )}
+      </Collapsible>
+      <ThemedText type="small" themeColor="textSecondary">
+        {`En cada fecha la app te preguntará si ${isIncome ? 'lo recibiste' : form.automatic ? 'se cobró' : 'lo pagaste'}. Nada se registra sin que lo confirmes.`}
+      </ThemedText>
 
       {error ? <ErrorState message={error} /> : null}
       <Button label="Guardar" loading={saving} onPress={() => void run(() => save(form))} />

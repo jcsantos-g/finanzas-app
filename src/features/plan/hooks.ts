@@ -8,7 +8,7 @@ import { scheduleName } from './plan-data';
 import type { Schedule } from './schedule';
 import { paySchedule, skipSchedule, undoSchedule } from './service';
 
-/** Acciones de las tarjetas de ingresos y pagos: registrar, omitir, editar y deshacer. */
+/** Acciones de las filas de ingresos y pagos: registrar, omitir, editar y deshacer. */
 export function useScheduleActions(reload: () => Promise<void>) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
@@ -36,8 +36,8 @@ export function useScheduleActions(reload: () => Promise<void>) {
     saving,
     error,
     last: last ? { label: last.label, undo: () => void run(() => undoSchedule(last.before), null) } : null,
-    /** Propiedades de ScheduleCard. */
-    cardProps: (schedule: Schedule) => {
+    /** Propiedades de ScheduleRow. */
+    rowProps: (schedule: Schedule) => {
       const name = scheduleName(schedule);
       const paid = schedule.tipo === 'ingreso' ? 'recibido' : 'pagado';
       return {

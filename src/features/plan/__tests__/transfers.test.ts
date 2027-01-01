@@ -2,7 +2,7 @@ import type { PlanLine } from '../allocation';
 import { suggestTransfers } from '../transfers';
 
 const line = (id: string, amount: number): PlanLine => ({
-  kind: 'pago', id, name: id, due: '2026-03-20', amount, total: amount, isTreat: false, pinned: false,
+  kind: 'pago', id, name: id, due: '2026-03-20', amount, total: amount, earlier: 0, isTreat: false, pinned: false,
 });
 const accountOf = ({ id }: PlanLine) => id;
 

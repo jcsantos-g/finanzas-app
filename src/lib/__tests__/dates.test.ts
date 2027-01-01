@@ -1,13 +1,13 @@
 import {
   addDays,
   addMonths,
+  calendarDays,
   daysInMonth,
   firstMonthlyDate,
   monthOf,
   monthRange,
   monthsBetween,
-  parseDisplayDate,
-  toDisplayDate,
+  toggleMonthDay,
 } from '../dates';
 
 describe('firstMonthlyDate', () => {
@@ -25,15 +25,24 @@ describe('firstMonthlyDate', () => {
   });
 });
 
-describe('parseDisplayDate y toDisplayDate', () => {
-  it('convierte en ambos sentidos', () => {
-    expect(parseDisplayDate('5/3/2026')).toBe('2026-03-05');
-    expect(toDisplayDate('2026-03-05')).toBe('05/03/2026');
+describe('calendarDays', () => {
+  it('empieza en lunes y deja vacíos los días anteriores al 1', () => {
+    const march = calendarDays({ year: 2026, month: 3 }); // El 1 de marzo de 2026 es domingo.
+    expect(march.slice(0, 7)).toEqual([null, null, null, null, null, null, '2026-03-01']);
+    expect(march.at(-1)).toBe('2026-03-31');
+    expect(calendarDays({ year: 2026, month: 6 })[0]).toBe('2026-06-01'); // Lunes.
+  });
+});
+
+describe('toggleMonthDay', () => {
+  it('agrega en orden y quita', () => {
+    expect(toggleMonthDay([30], 15)).toEqual([15, 30]);
+    expect(toggleMonthDay([15, 30], 30)).toEqual([15]);
   });
 
-  it('rechaza fechas que no existen', () => {
-    expect(parseDisplayDate('31/02/2026')).toBeNull();
-    expect(parseDisplayDate('2026-03-05')).toBeNull();
+  it('deja solo un día mayor que 28, para que no coincidan en febrero', () => {
+    expect(toggleMonthDay([15, 30], 31)).toEqual([15, 31]);
+    expect(toggleMonthDay([28], 30)).toEqual([28, 30]);
   });
 });
 

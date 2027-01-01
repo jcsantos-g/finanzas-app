@@ -42,7 +42,7 @@ export function AccountsScreen() {
         subtitle={card ? cardSummary(card) : account.tipo === 'tarjeta' ? 'Tarjeta · solo registras el total' : ACCOUNT_TYPE_LABELS[account.tipo]}
         rightText={formatCurrency(owes ? -account.saldo : account.saldo)}
         rightColor={account.saldo < 0 ? 'danger' : undefined}
-        onPress={() => router.push({ pathname: '/account-form', params: { id: account.id } })}
+        onPress={() => router.push({ pathname: '/account', params: { id: account.id } })}
       />
     );
   }
@@ -62,10 +62,11 @@ export function AccountsScreen() {
               {`Límite sugerido con tarjeta: ${formatCurrency(data.limit)}. Es lo que tu plan deja para gastar hoy, no el límite del banco.`}
             </ThemedText>
           ) : null}
-          <Button label="Agregar cuenta" onPress={() => router.push('/account-form')} />
+          <Button label="Agregar cuenta" icon="plus" onPress={() => router.push('/account-form')} />
           {active.length > 1 ? (
             <Button
               label="Pasar dinero entre cuentas"
+              icon="swap-horizontal"
               variant="secondary"
               onPress={() => router.push('/transfer-form')}
             />

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -13,15 +14,21 @@ type Props = {
   value: string | null;
   onChange: (categoryId: string) => void;
   error?: string;
+  /** Cuántas mostrar antes de "Ver todas". Sin límite, se muestran todas. */
+  limit?: number;
 };
 
 /** Selector de categoría en forma de etiquetas. Es presentacional: no consulta datos. */
-export function CategoryPicker({ label = 'Categoría', categories, value, onChange, error }: Props) {
+export function CategoryPicker({ label = 'Categoría', categories, value, onChange, error, limit }: Props) {
+  const [showAll, setShowAll] = useState(false);
+  // Esconder una sola no ahorra espacio. La elegida siempre se ve.
+  const collapsed = limit !== undefined && !showAll && categories.length > limit + 1;
+  const visible = collapsed ? categories.filter(({ id }, i) => i < limit || id === value) : categories;
   return (
     <View style={styles.wrapper}>
       <ThemedText type="smallBold">{label}</ThemedText>
       <View style={styles.chips}>
-        {categories.map(({ id, nombre, icono }) => (
+        {visible.map(({ id, nombre, icono }) => (
           <Chip
             key={id}
             label={nombre}
@@ -30,6 +37,7 @@ export function CategoryPicker({ label = 'Categoría', categories, value, onChan
             icon={(color) => <CategoryIcon clave={icono} size={18} color={color} />}
           />
         ))}
+        {collapsed ? <Chip label="Ver todas" selected={false} onPress={() => setShowAll(true)} /> : null}
       </View>
       {error ? (
         <ThemedText type="small" themeColor="danger">

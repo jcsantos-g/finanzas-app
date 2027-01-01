@@ -4,6 +4,7 @@ import { isPositiveAmount } from '@/lib/validators';
 import type { Ahorro, Movimiento, ParaVivir, TipoMovimiento } from '@/types/database';
 
 import { buildPlan, pendingClosings } from './allocation';
+import { summarizeMonths } from './month';
 import { buildPlanInput, buildTransfers, FUTURE_DAYS, HISTORY_DAYS, type LivingItem, type PlanMovement, type PlanRows } from './plan-data';
 import { isPending, recordDate, type Schedule, type ScheduleInput } from './schedule';
 
@@ -221,10 +222,11 @@ async function loadRows(today: string): Promise<PlanRows> {
 export async function loadPlan() {
   const today = todayIso();
   const rows = await loadRows(today);
-  const { input, outside } = buildPlanInput(rows, today);
+  const { input, outside, fixedIncomes } = buildPlanInput(rows, today);
   const periods = buildPlan(input);
   return {
     periods,
+    months: summarizeMonths(input, fixedIncomes, periods),
     outside,
     living: rows.living,
     savings: rows.savings,

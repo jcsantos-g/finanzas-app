@@ -1,6 +1,7 @@
-import { firstMonthlyDate, parseDisplayDate, toDisplayDate } from '@/lib/dates';
+import { firstMonthlyDate } from '@/lib/dates';
+import { formatMonthDays } from '@/lib/formatters';
 import { isPositiveAmount } from '@/lib/validators';
-import type { Frecuencia, MovimientoRecurrente, TipoMovimiento } from '@/types/database';
+import type { Categoria, Frecuencia, MovimientoRecurrente, TipoMovimiento } from '@/types/database';
 
 /** Ingreso fijo o pago, con lo que falta si es una deuda. */
 export type Schedule = MovimientoRecurrente & { restante: number | null };
@@ -14,9 +15,9 @@ export type ScheduleForm = {
   categoryId: string | null;
   accountId: string;
   frequency: Frecuencia;
-  /** Frecuencia mensual: "15, 30". */
-  monthDays: string;
-  /** Las demás frecuencias: "DD/MM/AAAA". */
+  /** Frecuencia mensual: [15, 30]. */
+  monthDays: number[];
+  /** Las demás frecuencias: "YYYY-MM-DD". */
   nextDate: string;
   isDebt: boolean;
   debtLeft: number | null;
@@ -48,7 +49,7 @@ export type ScheduleInput = Pick<
 };
 
 export const FREQUENCY_LABELS: Record<Frecuencia, string> = {
-  mensual: 'Días fijos del mes',
+  mensual: 'Cada mes',
   semanal: 'Cada semana',
   quincenal: 'Cada 14 días',
   trimestral: 'Cada 3 meses',
@@ -78,14 +79,30 @@ export const recordDate = (
 export const canSplitByHand = (frequency: Frecuencia) =>
   frequency === 'mensual' || frequency === 'semanal' || frequency === 'quincenal';
 
-/** "30, 15" -> [15, 30], o null si no es válido. */
-export function parseMonthDays(text: string): number[] | null {
-  const parts = text.split(/[\s,y]+/).filter(Boolean);
-  if (parts.length === 0 || parts.some((part) => !/^\d{1,2}$/.test(part))) return null;
-  const days = [...new Set(parts.map(Number))].sort((a, b) => a - b);
-  if (days[0] < 1 || days[days.length - 1] > 31) return null;
-  // Dos días mayores que 28 caerían en la misma fecha en febrero y se perdería uno.
-  return days.filter((day) => day > 28).length > 1 ? null : days;
+/** Primero las categorías que más se usan en los pagos; luego, las más comunes para un pago. */
+export function rankCategories<T extends Pick<Categoria, 'id' | 'icono'>>(
+  categories: T[],
+  schedules: Pick<Schedule, 'categoria_id'>[],
+): T[] {
+  const common = ['vivienda', 'servicios'];
+  const score = ({ id, icono }: T) =>
+    schedules.filter(({ categoria_id }) => categoria_id === id).length + (common.includes(icono ?? '') ? 0.5 : 0);
+  return [...categories].sort((a, b) => score(b) - score(a));
+}
+
+/** Resume lo que queda plegado en el formulario, para que se vea sin abrirlo. */
+export function describeOptions(form: ScheduleForm, accountName: string): string {
+  const isIncome = form.tipo === 'ingreso';
+  return [
+    form.variable ? 'Monto variable' : 'Monto fijo',
+    isIncome ? null : form.automatic ? 'Se cobra solo' : 'Lo pago yo',
+    `${isIncome ? 'Llega a' : 'Sale de'} ${accountName}`,
+    form.isDebt ? 'Es una deuda' : null,
+    isIncome && !form.group ? 'Se reparte por separado' : null,
+    !isIncome && form.splitByHand && canSplitByHand(form.frequency) ? 'Reparto a mano' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 export function scheduleMonthDays(schedule: Pick<Schedule, 'dias_mes' | 'fecha_inicio'>): number[] {
@@ -94,8 +111,7 @@ export function scheduleMonthDays(schedule: Pick<Schedule, 'dias_mes' | 'fecha_i
 
 export function describeFrequency(schedule: Pick<Schedule, 'frecuencia' | 'dias_mes' | 'fecha_inicio'>): string {
   if (schedule.frecuencia !== 'mensual') return FREQUENCY_LABELS[schedule.frecuencia];
-  const days = scheduleMonthDays(schedule);
-  return days.length === 1 ? `Día ${days[0]}` : `Días ${days.join(', ')}`;
+  return formatMonthDays(scheduleMonthDays(schedule));
 }
 
 export function emptyForm(tipo: TipoMovimiento, accountId: string, today: string): ScheduleForm {
@@ -108,8 +124,8 @@ export function emptyForm(tipo: TipoMovimiento, accountId: string, today: string
     categoryId: null,
     accountId,
     frequency: 'mensual',
-    monthDays: '',
-    nextDate: toDisplayDate(today),
+    monthDays: [],
+    nextDate: today,
     isDebt: false,
     debtLeft: null,
     splitByHand: false,
@@ -128,8 +144,8 @@ export function formFromSchedule(schedule: Schedule): ScheduleForm {
     categoryId: schedule.categoria_id,
     accountId: schedule.cuenta_id,
     frequency: schedule.frecuencia,
-    monthDays: schedule.frecuencia === 'mensual' ? scheduleMonthDays(schedule).join(', ') : '',
-    nextDate: toDisplayDate(schedule.proxima_fecha),
+    monthDays: schedule.frecuencia === 'mensual' ? scheduleMonthDays(schedule) : [],
+    nextDate: schedule.proxima_fecha,
     isDebt: schedule.restante !== null,
     debtLeft: schedule.restante,
     splitByHand: schedule.apartar_antes !== null,
@@ -155,18 +171,14 @@ export function buildScheduleInput(form: ScheduleForm, current: Schedule | null,
   let nextDate: string | undefined;
 
   if (form.frequency === 'mensual') {
-    days = parseMonthDays(form.monthDays);
-    if (!days) {
-      throw new Error('Escribe días del 1 al 31, separados por comas. Solo uno puede ser mayor que 28.');
-    }
+    days = form.monthDays;
+    if (days.length === 0) throw new Error('Elige el día del mes.');
     const unchanged =
       current?.frecuencia === 'mensual' && scheduleMonthDays(current).join() === days.join();
     if (!unchanged) nextDate = firstMonthlyDate(today, days);
   } else {
-    const parsed = parseDisplayDate(form.nextDate);
-    if (!parsed) throw new Error('Escribe la próxima fecha como DD/MM/AAAA.');
-    const unchanged = current?.frecuencia === form.frequency && current.proxima_fecha === parsed;
-    if (!unchanged) nextDate = parsed;
+    const unchanged = current?.frecuencia === form.frequency && current.proxima_fecha === form.nextDate;
+    if (!unchanged) nextDate = form.nextDate;
   }
 
   // Los saldos ya incluyen lo ocurrido antes de hoy: una fecha pasada lo contaría dos veces.

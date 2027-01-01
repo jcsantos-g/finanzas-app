@@ -1,10 +1,11 @@
 import {
   buildScheduleInput,
   describeFrequency,
+  describeOptions,
   emptyForm,
   formFromSchedule,
   isPending,
-  parseMonthDays,
+  rankCategories,
   recordDate,
   type Schedule,
 } from '../schedule';
@@ -37,30 +38,41 @@ const schedule: Schedule = {
 
 const newForm = { ...emptyForm('gasto', 'cta-1', today), name: ' Luz ', amount: 20, categoryId: 'cat-1' };
 
-describe('parseMonthDays', () => {
-  it('ordena y quita repetidos', () => {
-    expect(parseMonthDays('30, 15,15')).toEqual([15, 30]);
-    expect(parseMonthDays('15 y 30')).toEqual([15, 30]);
+describe('rankCategories', () => {
+  it('pone primero las más usadas y luego las comunes para un pago', () => {
+    const categories = ['alimentacion', 'salud', 'servicios'].map((icono) => ({ id: icono, icono }));
+    const ids = (used: string[]) =>
+      rankCategories(categories, used.map((categoria_id) => ({ categoria_id }))).map(({ id }) => id);
+    expect(ids([])).toEqual(['servicios', 'alimentacion', 'salud']);
+    expect(ids(['salud'])).toEqual(['salud', 'servicios', 'alimentacion']);
   });
+});
 
-  it('rechaza días inválidos o que coincidirían en febrero', () => {
-    for (const text of ['', '0', '32', 'lunes', '1.5', '29, 30']) expect(parseMonthDays(text)).toBeNull();
+describe('describeOptions', () => {
+  it('muestra lo que queda plegado', () => {
+    expect(describeOptions(newForm, 'Banco')).toBe('Monto fijo · Lo pago yo · Sale de Banco');
+    expect(describeOptions({ ...newForm, isDebt: true, automatic: true }, 'Banco')).toBe(
+      'Monto fijo · Se cobra solo · Sale de Banco · Es una deuda',
+    );
+    expect(describeOptions({ ...emptyForm('ingreso', 'cta-1', today), group: false }, 'Banco')).toBe(
+      'Monto fijo · Llega a Banco · Se reparte por separado',
+    );
   });
 });
 
 describe('buildScheduleInput', () => {
   it('guarda el reparto decidido por el usuario solo donde aplica (R-08)', () => {
-    const form = { ...newForm, monthDays: '20', splitByHand: true, setAsideBefore: 8 };
+    const form = { ...newForm, monthDays: [20], splitByHand: true, setAsideBefore: 8 };
     expect(buildScheduleInput(form, null, today).apartar_antes).toBe(8);
     expect(buildScheduleInput({ ...form, setAsideBefore: null }, null, today).apartar_antes).toBe(0);
     expect(buildScheduleInput({ ...form, splitByHand: false }, null, today).apartar_antes).toBeNull();
-    const yearly = { ...form, frequency: 'anual' as const, nextDate: '20/03/2026' };
+    const yearly = { ...form, frequency: 'anual' as const, nextDate: '2026-03-20' };
     expect(buildScheduleInput(yearly, null, today).apartar_antes).toBeNull();
     expect(() => buildScheduleInput({ ...form, setAsideBefore: 21 }, null, today)).toThrow('no puede ser mayor');
   });
 
   it('calcula la primera fecha de un pago nuevo', () => {
-    const input = buildScheduleInput({ ...newForm, monthDays: '5' }, null, today);
+    const input = buildScheduleInput({ ...newForm, monthDays: [5] }, null, today);
     expect(input).toMatchObject({ nombre: 'Luz', dias_mes: [5], proxima_fecha: '2026-04-05', restante: null });
   });
 
@@ -71,17 +83,18 @@ describe('buildScheduleInput', () => {
   });
 
   it('recalcula la fecha si cambian los días', () => {
-    const input = buildScheduleInput({ ...formFromSchedule(schedule), monthDays: '20' }, schedule, today);
+    const input = buildScheduleInput({ ...formFromSchedule(schedule), monthDays: [20] }, schedule, today);
     expect(input.proxima_fecha).toBe('2026-03-20');
   });
 
   it('no permite empezar en el pasado', () => {
-    const form = { ...newForm, frequency: 'anual' as const, nextDate: '15/03/2026' };
+    const form = { ...newForm, frequency: 'anual' as const, nextDate: '2026-03-15' };
     expect(() => buildScheduleInput(form, null, today)).toThrow('anterior a hoy');
   });
 
   it('exige nombre, monto, categoría y saldo de la deuda', () => {
-    const valid = { ...newForm, monthDays: '5' };
+    const valid = { ...newForm, monthDays: [5] };
+    expect(() => buildScheduleInput(newForm, null, today)).toThrow('día del mes');
     expect(() => buildScheduleInput({ ...valid, name: ' ' }, null, today)).toThrow('nombre');
     expect(() => buildScheduleInput({ ...valid, amount: 0 }, null, today)).toThrow('mayor que cero');
     expect(() => buildScheduleInput({ ...valid, categoryId: null }, null, today)).toThrow('categoría');

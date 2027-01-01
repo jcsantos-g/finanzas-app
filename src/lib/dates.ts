@@ -71,18 +71,20 @@ export function lastMonthlyDate(untilIso: string, day: number): string {
   return m === 1 ? inMonth(y - 1, 12) : inMonth(y, m - 1);
 }
 
-/** "05/03/2026" -> "2026-03-05", o null si no es una fecha real. */
-export function parseDisplayDate(text: string): string | null {
-  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim());
-  if (!match) return null;
-  const [day, month, year] = match.slice(1).map(Number);
-  if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) return null;
-  return `${year}-${pad(month)}-${pad(day)}`;
+/** Días del mes para un calendario que empieza en lunes; null antes del primer día. */
+export function calendarDays({ year, month }: Month): (string | null)[] {
+  const blanks = (new Date(year, month - 1, 1).getDay() + 6) % 7;
+  const days = Array.from({ length: daysInMonth(year, month) }, (_, i) => `${year}-${pad(month)}-${pad(i + 1)}`);
+  return [...Array.from({ length: blanks }, () => null), ...days];
 }
 
-/** "2026-03-05" -> "05/03/2026", para campos de texto editables. */
-export function toDisplayDate(isoDate: string): string {
-  return isoDate.split('-').reverse().join('/');
+/**
+ * Agrega o quita un día del mes. Solo queda uno mayor que 28: dos caerían en la misma
+ * fecha en febrero y se perdería uno.
+ */
+export function toggleMonthDay(days: number[], day: number): number[] {
+  if (days.includes(day)) return days.filter((other) => other !== day);
+  return [...days.filter((other) => day <= 28 || other <= 28), day].sort((a, b) => a - b);
 }
 
 /** Suma (o resta, con negativos) días a una fecha ISO "YYYY-MM-DD". */

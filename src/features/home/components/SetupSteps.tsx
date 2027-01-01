@@ -83,7 +83,7 @@ export function SetupSteps({ setup, onChanged }: { setup: Setup; onChanged: () =
       title: '5. Define tu dinero para vivir',
       subtitle: 'Comida, transporte, gustos',
       done: setup.living,
-      onPress: () => router.push(setup.living ? '/plan' : '/living-form'),
+      onPress: () => router.push(setup.living ? '/living' : '/living-form'),
     },
   ];
   const next = steps.findIndex(({ done }) => !done);

@@ -9,6 +9,7 @@ import {
   CategoryPicker,
   CATEGORY_ICONS,
   Card,
+  Collapsible,
   ConfirmModal,
   UndoCard,
   DatePickerField,
@@ -19,6 +20,7 @@ import {
   ListItem,
   LoadingState,
   MoneyInput,
+  MonthDayPicker,
   ProgressBar,
   ScreenContainer,
   TextField,
@@ -47,6 +49,7 @@ export default function DevComponentsRoute() {
   const [text, setText] = useState('');
   const [amount, setAmount] = useState<number | null>(null);
   const [date, setDate] = useState(todayIso());
+  const [monthDays, setMonthDays] = useState<number[]>([15]);
   const [category, setCategory] = useState<string | null>(null);
   const [spent, setSpent] = useState(30);
   const [modal, setModal] = useState(false);
@@ -97,9 +100,19 @@ export default function DevComponentsRoute() {
         <Result text={amount === null ? 'Sin monto' : `Entrega: ${formatCurrency(amount)}`} />
       </Section>
 
-      <Section name="DatePickerField" description="Para fechas: usa las flechas o los atajos Hoy y Ayer.">
+      <Section name="DatePickerField" description="Para fechas: usa las flechas, los atajos Hoy y Ayer, o toca la fecha para abrir el calendario.">
         <DatePickerField value={date} onChange={setDate} />
         <Result text={`Fecha elegida: ${formatDate(date)}`} />
+      </Section>
+
+      <Section name="MonthDayPicker" description="Para elegir uno o varios días del mes.">
+        <MonthDayPicker label="¿Qué días?" value={monthDays} onChange={setMonthDays} />
+      </Section>
+
+      <Section name="Collapsible" description="Esconde lo menos usado y deja un resumen a la vista.">
+        <Collapsible title="Más opciones" summary="Monto fijo · Lo pago yo">
+          <ThemedText>Contenido plegado</ThemedText>
+        </Collapsible>
       </Section>
 
       <Section name="CategoryPicker" description="Selector de categoría. Toca una para elegirla.">

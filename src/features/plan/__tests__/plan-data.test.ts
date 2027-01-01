@@ -107,6 +107,15 @@ describe('buildPlanInput', () => {
     expect(outside).toEqual(['Renta']);
   });
 
+  it('el resumen del mes cuenta los ingresos recibidos y los que faltan confirmar (R-11)', () => {
+    const { fixedIncomes } = buildPlanInput(rows, '2026-03-30');
+    expect(fixedIncomes).toEqual([
+      { date: '2026-03-15', amount: 60000 },
+      { date: '2026-03-30', amount: 60000 },
+      { date: '2026-04-15', amount: 60000 },
+    ]);
+  });
+
   it('un ingreso programado para hoy sin registrar no cuenta como recibido', () => {
     const { input } = buildPlanInput({ ...rows, movements: [] }, '2026-03-30');
     expect(input.periods.flatMap(({ incomes }) => incomes).map(({ date }) => date)).toEqual(['2026-04-15']);

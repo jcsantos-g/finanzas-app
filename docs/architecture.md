@@ -50,6 +50,7 @@ Los paréntesis `(auth)` y `(app)` son *grupos de rutas*: organizan archivos sin
 |---|---|
 | RN-02 monto > 0 | `lib/validators.ts` (formulario) + `check` en SQL |
 | R-01 a R-09 y sección 8: reparto automático | `src/features/plan/allocation.ts` |
+| R-11: resumen del mes | `src/features/plan/month.ts` |
 | T-01 a T-08: tarjetas | `src/features/plan/cards.ts` |
 | A-01 a A-04: avisos | `src/features/alerts/alerts.ts` |
 | V-02 cierre de un periodo | función SQL `cerrar_vivir` (0008) |

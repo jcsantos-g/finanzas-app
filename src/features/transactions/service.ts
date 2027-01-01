@@ -1,8 +1,15 @@
 
+import { listAccounts, listTransfers } from '@/features/accounts/service';
+import { listCategories } from '@/features/categories/service';
 import { todayIso } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 import { isPositiveAmount } from '@/lib/validators';
 import type { Movimiento, TipoMovimiento } from '@/types/database';
+
+import { buildMovementRows } from './movement-list';
+
+/** Días que se cargan cada vez en las listas de movimientos. */
+export const WINDOW_DAYS = 90;
 
 export type TransactionInput = {
   tipo: TipoMovimiento;
@@ -46,6 +53,19 @@ export async function listTransactions(params: {
   if (error) throw error;
 
   return data;
+}
+
+/** Gastos, ingresos y traspasos desde una fecha, de todas las cuentas o de una. */
+export async function loadMovementRows(from: string, accountId?: string) {
+  const [movements, transfers, expenses, incomes, accounts] = await Promise.all([
+    listTransactions({ desde: from }),
+    listTransfers(from),
+    listCategories('gasto'),
+    listCategories('ingreso'),
+    listAccounts(),
+  ]);
+  const categories = [...expenses, ...incomes];
+  return { accounts, rows: buildMovementRows({ movements, transfers, categories, accounts, accountId }) };
 }
 
 /** Obtiene un movimiento específico. */

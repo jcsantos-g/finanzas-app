@@ -45,7 +45,7 @@ Si no alcanza para completar lo apartado, la diferencia se muestra como **faltan
 ## 4. Ingresos
 
 - **I-01.** Un ingreso fijo tiene nombre, monto, cuenta y frecuencia: semanal, cada 14 días, días fijos del mes (por ejemplo, 15 y 30) o mensual.
-- **I-02.** Al llegar su fecha queda **por confirmar**. No cambia el saldo hasta que el usuario toca "Recibido", con el mismo monto u otro, o lo omite. Al confirmarlo después, se registra con su fecha programada. Lo que se anota a mano con el botón "+" no se aprueba: se registra de inmediato.
+- **I-02.** Al llegar su fecha queda **por confirmar**. No cambia el saldo hasta que el usuario toca "Marcar recibido", con el mismo monto u otro, o lo omite. Al confirmarlo después, se registra con su fecha programada. Lo que se anota a mano con el botón "+" no se aprueba: se registra de inmediato.
 - **I-03.** Cuenta en su fecha exacta, aunque sea fin de semana o feriado.
 - **I-04.** Si el día no existe en el mes, se usa el último día de ese mes.
 - **I-05.** Los ingresos cercanos (menos de 7 días entre uno y otro) se agrupan y se reparten juntos. El usuario puede cambiar el grupo. Un pago solo se cubre con los ingresos del grupo que llegan antes de su fecha.
@@ -54,7 +54,7 @@ Si no alcanza para completar lo apartado, la diferencia se muestra como **faltan
 
 - **P-01.** Un pago tiene nombre, monto, categoría, cuenta, fecha y frecuencia. La frecuencia puede ser mensual o de otro tipo, como anual.
 - **P-02.** El monto es **fijo** o **variable**. Si es variable se usa un estimado y se pide el monto real al llegar la fecha; la diferencia se reajusta sola.
-- **P-03.** El cobro es **automático** (lo cobra el banco o el servicio) o **manual** (lo paga el usuario). Los dos se registran solo al tocar "Pagado": el automático con su fecha programada y el manual con la fecha en que se marca.
+- **P-03.** El cobro es **automático** (lo cobra el banco o el servicio) o **manual** (lo paga el usuario). Los dos se registran solo al tocar "Marcar pagado": el automático con su fecha programada y el manual con la fecha en que se marca.
 - **P-04.** Un pago que no se confirma queda pendiente (el manual, como vencido) y su dinero sigue apartado hasta que el usuario lo pague o lo omita.
 - **P-05.** Omitir un pago no crea un gasto: libera lo apartado y pasa a la siguiente fecha.
 - **P-06.** La siguiente fecha se calcula desde la fecha programada, no desde el día en que se pagó.
@@ -86,6 +86,8 @@ Además:
 - **R-07.** Se prefiere no partir pagos: solo se parten si hace falta.
 - **R-08.** El usuario puede ajustar el reparto a mano. Su ajuste se respeta en los cálculos siguientes; si deja de ser posible, la app avisa en lugar de cambiarlo en silencio.
 - **R-09.** Cualquier cambio en ingresos, pagos o saldos recalcula lo pendiente. Lo ya pagado no se modifica.
+- **R-10.** Cada pago muestra de qué ingreso se aparta. Si sale de varios, se ve cuánto pone cada uno.
+- **R-11.** Mi plan resume si el mes actual y el siguiente alcanzan: ingresos fijos del mes menos pagos, dinero para vivir y ahorro. Es una guía por mes del calendario y no cambia el reparto. No cuenta el saldo ni los gastos o ingresos extra. De los pagos de R-02 cuenta solo la parte del mes, y lo vencido sin pagar cuenta en el mes actual.
 
 ### Ejemplo
 
@@ -155,10 +157,10 @@ Los programa el propio teléfono, a las 9 de la mañana y para los siguientes 45
 
 | Pantalla | Qué muestra y hace |
 |---|---|
-| **Inicio** (pestaña) | Total en las cuentas, primeros pasos, ingresos y pagos por confirmar y próximos pagos. El resumen del plan aparece solo cuando ya hay algo que apartar |
-| **Mi plan** (pestaña) | Qué se aparta de cada ingreso. Crear y ajustar ingresos, pagos, deudas, dinero para vivir y ahorro |
-| **Movimientos** (pestaña) | Lo que está por confirmar y los gastos, ingresos y traspasos registrados, con búsqueda y filtros |
-| **Cuentas** (pestaña) | Total, saldos, ahorro y tarjetas con su límite sugerido |
+| **Inicio** (pestaña) | Pagos en riesgo, total en las cuentas, primeros pasos, ingresos y pagos por confirmar y próximos pagos. El resumen del plan aparece solo cuando ya hay algo que apartar |
+| **Mi plan** (pestaña) | Accesos a ingresos, pagos, dinero para vivir y ahorro. Si el mes actual y el siguiente alcanzan. Qué se aparta del ingreso actual; los siguientes periodos aparecen plegados, salvo que tengan un pago en riesgo. Crear y ajustar ingresos, pagos, deudas, dinero para vivir y ahorro |
+| **Movimientos** (pestaña) | Lo que está por confirmar y los gastos, ingresos y traspasos registrados, agrupados por día, con búsqueda y filtros |
+| **Cuentas** (pestaña) | Total, saldos, ahorro y tarjetas con su límite sugerido. Al tocar una cuenta se ven sus movimientos y se puede editar |
 | **Botón "+"** (siempre visible) | Registrar gasto, ingreso extra o traspaso |
 | **Configuración inicial** | Moneda, cuentas y saldos, ingresos, pagos y qué está ya pagado o apartado |
 | **Recibiste dinero** | Traspasos sugeridos, que se confirman con un toque |
