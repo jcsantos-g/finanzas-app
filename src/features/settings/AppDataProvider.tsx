@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 
 import { LoadingState, ScreenContainer } from '@/components/ui';
 import { cancelAlerts, refreshAlerts } from '@/features/alerts/service';
-import { syncPlan } from '@/features/plan/service';
+import { closePeriods } from '@/features/plan/service';
 import { DEFAULT_CURRENCY, setCurrency, type CurrencyCode } from '@/lib/formatters';
 
 import { getCurrency, saveCurrency } from './service';
@@ -22,8 +22,8 @@ const AppDataContext = createContext<AppData>({
 });
 
 /**
- * Prepara la app con sesión iniciada: carga la moneda y registra los ingresos y pagos
- * automáticos que ya llegaron (I-02, P-03) y los periodos terminados (V-02), al abrir y al volver a primer plano.
+ * Prepara la app con sesión iniciada: carga la moneda y cierra los periodos terminados (V-02), al
+ * abrir y al volver a primer plano. Los ingresos y pagos los confirma el usuario (I-02, P-03).
  */
 export function AppDataProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -34,8 +34,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     let active = true;
 
     // Si algo falla (por ejemplo, sin conexión) se continúa: cada pantalla muestra su propio
-    // error y los movimientos automáticos se registran la próxima vez, con su fecha correcta.
-    void Promise.allSettled([getCurrency(), syncPlan()]).then(([savedCurrency]) => {
+    // error y los periodos terminados se cierran la próxima vez, con su fecha correcta.
+    void Promise.allSettled([getCurrency(), closePeriods()]).then(([savedCurrency]) => {
       if (!active) return;
       const code = savedCurrency.status === 'fulfilled' ? savedCurrency.value : DEFAULT_CURRENCY;
       setCurrency(code);
@@ -47,7 +47,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       // Al salir se reprograman los avisos con lo último que cambió el usuario.
       if (state === 'background') void refreshAlerts().catch(() => {});
       if (state !== 'active') return;
-      syncPlan()
+      closePeriods()
         .then((count) => {
           if (active && count > 0) setVersion((current) => current + 1);
         })

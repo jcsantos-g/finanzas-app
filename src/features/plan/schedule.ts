@@ -61,6 +61,19 @@ export const FREQUENCY_OPTIONS = (Object.keys(FREQUENCY_LABELS) as Frecuencia[])
   label: FREQUENCY_LABELS[value],
 }));
 
+/** Ya llegó su fecha: espera que el usuario la confirme u omita (I-02, P-03). */
+export const isPending = ({ activo, proxima_fecha }: Pick<Schedule, 'activo' | 'proxima_fecha'>, today: string) =>
+  activo && proxima_fecha <= today;
+
+/**
+ * Fecha con la que se registra al confirmar. Un ingreso o un cobro automático ocurre en su fecha
+ * aunque se confirme después; un pago manual, el día en que se marca.
+ */
+export const recordDate = (
+  { cobro_automatico, proxima_fecha }: Pick<Schedule, 'cobro_automatico' | 'proxima_fecha'>,
+  today: string,
+) => (cobro_automatico && proxima_fecha < today ? proxima_fecha : today);
+
 /** Los demás se reparten en partes iguales entre los ingresos que faltan (R-02). */
 export const canSplitByHand = (frequency: Frecuencia) =>
   frequency === 'mensual' || frequency === 'semanal' || frequency === 'quincenal';
@@ -158,10 +171,6 @@ export function buildScheduleInput(form: ScheduleForm, current: Schedule | null,
 
   // Los saldos ya incluyen lo ocurrido antes de hoy: una fecha pasada lo contaría dos veces.
   if (nextDate && nextDate < today) throw new Error('La próxima fecha no puede ser anterior a hoy.');
-  const becomesAutomatic = form.automatic && current !== null && !current.cobro_automatico;
-  if (becomesAutomatic && !nextDate && current.proxima_fecha < today) {
-    throw new Error('Primero registra u omite la fecha vencida.');
-  }
 
   return {
     tipo: form.tipo,

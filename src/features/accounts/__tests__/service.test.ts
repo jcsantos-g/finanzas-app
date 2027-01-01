@@ -1,6 +1,15 @@
 import { supabase } from '@/lib/supabase';
 
-import { createTransfer, deleteAccount, listAccounts, setAccountActive, updateAccount, type Account } from '../service';
+import {
+  accountTotals,
+  createTransfer,
+  deleteAccount,
+  hasSetBalances,
+  listAccounts,
+  setAccountActive,
+  updateAccount,
+  type Account,
+} from '../service';
 
 jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn(), rpc: jest.fn() } }));
 
@@ -33,6 +42,25 @@ const account: Account = {
   actualizado_en: '',
   saldo: 80.1,
 };
+
+describe('resumen de cuentas', () => {
+  it('suma el ahorro al total y deja aparte lo que se debe en tarjetas (C-04)', () => {
+    const accounts: Account[] = [
+      account,
+      { ...account, tipo: 'ahorro', saldo: 50 },
+      { ...account, tipo: 'tarjeta', saldo: -30 },
+    ];
+    expect(accountTotals(accounts)).toEqual({ total: 13010, daily: 8010, savings: 5000, owed: 3000 });
+  });
+
+  it('sabe si el usuario ya puso sus saldos, aunque sean cero', () => {
+    const initial = { ...account, saldo_inicial: 0, creado_en: 'a', actualizado_en: 'a' };
+    expect(hasSetBalances([initial])).toBe(false);
+    expect(hasSetBalances([{ ...initial, actualizado_en: 'b' }])).toBe(true);
+    expect(hasSetBalances([{ ...initial, saldo_inicial: 10 }])).toBe(true);
+    expect(hasSetBalances([initial, initial])).toBe(true);
+  });
+});
 
 describe('servicio de cuentas', () => {
   beforeEach(() => jest.resetAllMocks());

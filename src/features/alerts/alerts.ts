@@ -39,7 +39,7 @@ export function buildAlerts({ periods, schedules, dates, debts, cards, transfers
       alerts.push({
         date,
         title: `Hoy llega ${names.join(' y ')}`,
-        body: [...steps, 'Abre la app para ver tu plan o corregir el monto.'].filter(Boolean).join(' '),
+        body: [...steps, 'Confírmalo en la app cuando lo recibas.'].filter(Boolean).join(' '),
         screen: '/',
       });
     }
@@ -65,14 +65,16 @@ export function buildAlerts({ periods, schedules, dates, debts, cards, transfers
         screen: '/',
       });
     }
-    if (schedule.monto_variable) {
+    if (schedule.monto_variable || schedule.cobro_automatico) {
       alerts.push({
         date: fecha,
         title: `Hoy: ${name}`,
-        body: schedule.cobro_automatico
-          ? `Se registra con el estimado de ${money(amount)}. Corrígelo si fue otro monto.`
-          : 'Al pagarlo, escribe el monto real.',
-        screen: schedule.cobro_automatico ? '/payments' : '/',
+        body: !schedule.cobro_automatico
+          ? 'Al pagarlo, escribe el monto real.'
+          : schedule.monto_variable
+            ? `Se cobra solo, cerca de ${money(amount)}. Confirma en la app el monto real.`
+            : `Se cobra solo: ${money(amount)}. Confírmalo en la app.`,
+        screen: '/',
       });
     }
   }

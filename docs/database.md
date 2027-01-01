@@ -36,7 +36,7 @@ Este documento resume **qué hace y por qué**.
 - **Saldo de una cuenta** (`saldos_cuentas`): saldo inicial + ingresos − gastos + traspasos recibidos − enviados. Corregir un saldo cambia el inicial.
 - **Cuenta principal:** se crea sola para cada usuario. Un movimiento sin cuenta usa la primera cuenta diaria.
 - **`siguiente_fecha`:** único lugar donde se calcula la próxima fecha.
-- **`resolver_programacion`:** registra u omite una fecha y avanza, todo o nada. **`registrar_automaticos`** la usa para ponerse al día al abrir la app.
+- **`resolver_programacion`:** registra u omite una fecha y avanza, todo o nada. `registrar_automaticos` sigue en la base, pero la app ya no la usa: el usuario confirma cada fecha.
 - **`deudas_restantes`:** deuda original menos lo pagado. Al llegar a cero, el pago se desactiva.
 
 ## Cómo aplicarlo

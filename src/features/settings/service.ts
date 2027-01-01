@@ -8,6 +8,13 @@ export async function getCurrency(): Promise<CurrencyCode> {
   return data && isCurrencyCode(data.moneda) ? data.moneda : DEFAULT_CURRENCY;
 }
 
+/** La moneda se guarda al elegirla: si no hay preferencias, el usuario aún no la confirma. */
+export async function hasSavedCurrency(): Promise<boolean> {
+  const { data, error } = await supabase.from('preferencias').select('moneda').maybeSingle();
+  if (error) throw error;
+  return data !== null;
+}
+
 export async function saveCurrency(moneda: CurrencyCode): Promise<void> {
   const { error } = await supabase.from('preferencias').upsert({ moneda }, { onConflict: 'usuario_id' });
   if (error) throw error;

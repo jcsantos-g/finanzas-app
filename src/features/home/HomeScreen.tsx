@@ -4,15 +4,16 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { AmountRow, Button, Card, ErrorState, LoadingState, ScreenContainer, UndoCard } from '@/components/ui';
+import { TotalCard } from '@/features/accounts/components/TotalCard';
 import { createTransfer, deleteTransfer } from '@/features/accounts/service';
 import { AlertsPrompt } from '@/features/alerts/AlertsPrompt';
-import type { PlanPeriod } from '@/features/plan/allocation';
+import type { PlanLine, PlanPeriod } from '@/features/plan/allocation';
 import { AutomaticList } from '@/features/plan/components/AutomaticList';
+import { PendingList } from '@/features/plan/components/PendingList';
 import { ScheduleCard } from '@/features/plan/components/ScheduleCard';
 import { useScheduleActions } from '@/features/plan/hooks';
 import { confirmSaving } from '@/features/plan/service';
 import { useFocusLoad } from '@/hooks/use-focus-load';
-import { useTheme } from '@/hooks/use-theme';
 import { todayIso } from '@/lib/dates';
 import { getErrorMessage } from '@/lib/errors';
 import { formatCurrency, formatDate } from '@/lib/formatters';
@@ -23,45 +24,27 @@ import { loadHome } from './service';
 
 const money = (cents: number) => formatCurrency(cents / 100);
 
-function HeroCard({ label, cents }: { label: string; cents: number }) {
+/** Resumen del plan. El detalle está en Mi plan. */
+function PlanCard({ period, onPress }: { period: PlanPeriod; onPress: () => void }) {
+  const sum = (lines: PlanLine[]) => lines.reduce((total, { amount }) => total + amount, 0);
+  const living = sum(period.lines.filter(({ kind, due }) => kind === 'vivir' && due === null));
   return (
-    <Card hero>
-      <ThemedText type="small" themeColor="onHeroMuted">
-        {label}
-      </ThemedText>
-      <ThemedText type="amount" themeColor="onHero" numberOfLines={1} adjustsFontSizeToFit>
-        {money(cents)}
-      </ThemedText>
+    <Card onPress={onPress}>
+      <ThemedText type="heading">{`Tu plan hasta el ${formatDate(period.end)}`}</ThemedText>
+      <AmountRow label="Apartado para pagos y ahorro" value={money(sum(period.lines) - living)} />
+      <AmountRow label="Para vivir" value={money(living)} />
+      <AmountRow label="Sobrante" value={money(period.leftover)} />
+      {period.cushion > 0 ? <AmountRow label="Colchón, para imprevistos" value={money(period.cushion)} /> : null}
     </Card>
-  );
-}
-
-function SpendCard({ period, balance }: { period: PlanPeriod; balance: number }) {
-  const theme = useTheme();
-  const living = period.lines.filter(({ kind, due }) => kind === 'vivir' && due === null);
-  const livingTotal = living.reduce((sum, { amount }) => sum + amount, 0);
-  const setAside = period.lines.reduce((sum, { amount }) => sum + amount, 0) - livingTotal;
-  return (
-    <>
-      <HeroCard label={`Puedes gastar hasta el ${formatDate(period.end)}`} cents={livingTotal + period.leftover} />
-      <Card>
-        {living.map(({ id, name, amount }) => (
-          <AmountRow key={id} label={name} value={money(amount)} />
-        ))}
-        <AmountRow label="Sobrante" value={money(period.leftover)} />
-        <View style={[styles.separator, { borderTopColor: theme.border }]} />
-        <AmountRow label="Apartado para pagos y ahorro" value={money(setAside)} />
-        <AmountRow label="Colchón, para imprevistos" value={money(period.cushion)} />
-        <AmountRow label="En tus cuentas de uso diario" value={money(balance)} strong />
-      </Card>
-    </>
   );
 }
 
 export function HomeScreen() {
   const router = useRouter();
   const { data, loading, error, reload } = useFocusLoad(loadHome, 'No se pudo cargar tu resumen.');
-  const actions = useScheduleActions(reload);
+  const pendingActions = useScheduleActions(reload);
+  // Aparte, para que el resultado se vea junto a la lista donde se tocó.
+  const upcomingActions = useScheduleActions(reload);
   const [saving, setSaving] = useState(false);
   const [transferError, setTransferError] = useState<string | null>(null);
   const [lastTransfer, setLastTransfer] = useState<{ id: string; label: string } | null>(null);
@@ -93,20 +76,22 @@ export function HomeScreen() {
 
       {data ? (
         <>
-          {current ? (
-            <SpendCard period={current} balance={data.plan.balance} />
-          ) : (
-            <HeroCard label="En tus cuentas de uso diario" cents={data.plan.balance} />
-          )}
+          <TotalCard accounts={data.accounts} onPress={() => router.push('/accounts')} />
+          <SetupSteps setup={data.setup} onChanged={() => void reload()} />
+          <PendingList schedules={data.pending} actions={pendingActions} />
+          {/* Sin nada que apartar todavía no hay un plan que mostrar. */}
+          {current && current.lines.length > 0 ? (
+            <PlanCard period={current} onPress={() => router.push('/plan')} />
+          ) : null}
 
-          {current?.atRisk.map(({ name, due, missing }) => (
+          {/* Con un ingreso por confirmar, el riesgo sería una falsa alarma. */}
+          {(data.plan.awaitsIncome ? [] : (current?.atRisk ?? [])).map(({ name, due, missing }) => (
             <Card key={`${name}:${due}`} onPress={() => router.push('/plan')}>
               <ThemedText type="smallBold" themeColor="danger">
                 {`${name} (${formatDate(due)}) en riesgo: faltan ${money(missing)}`}
               </ThemedText>
             </Card>
           ))}
-          <SetupSteps setup={data.setup} />
           {data.current ? <AlertsPrompt /> : null}
 
           {lastTransfer ? (
@@ -170,11 +155,15 @@ export function HomeScreen() {
             </Card>
           ) : null}
 
-          {actions.last ? (
-            <UndoCard label={actions.last.label} onUndo={actions.last.undo} disabled={actions.saving} />
+          {upcomingActions.last ? (
+            <UndoCard
+              label={upcomingActions.last.label}
+              onUndo={upcomingActions.last.undo}
+              disabled={upcomingActions.saving}
+            />
           ) : null}
-          {actions.error ? <ErrorState message={actions.error} /> : null}
-          {data.payments.length + data.cards.length > 0 ? <ThemedText type="heading">Pagos de este periodo</ThemedText> : null}
+          {upcomingActions.error ? <ErrorState message={upcomingActions.error} /> : null}
+          {data.payments.length + data.cards.length > 0 ? <ThemedText type="heading">Próximos pagos</ThemedText> : null}
           {data.cards.map((card) => (
             <CardPayment
               key={`${card.id}:${card.statement?.due}:${card.statement?.amount}`}
@@ -195,7 +184,7 @@ export function HomeScreen() {
             />
           ))}
           {data.payments.map((payment) => (
-            <ScheduleCard key={`${payment.id}:${payment.proxima_fecha}`} {...actions.cardProps(payment)} />
+            <ScheduleCard key={`${payment.id}:${payment.proxima_fecha}`} {...upcomingActions.cardProps(payment)} />
           ))}
 
           {data.nextIncome ? (
@@ -211,6 +200,5 @@ export function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  separator: { borderTopWidth: StyleSheet.hairlineWidth, marginVertical: 8 },
   transfer: { gap: 6, marginTop: 8 },
 });

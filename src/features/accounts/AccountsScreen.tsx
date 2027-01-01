@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorState, ListGroup, ListItem, LoadingState, ScreenContainer } from '@/components/ui';
+import { Button, ErrorState, ListGroup, ListItem, LoadingState, ScreenContainer } from '@/components/ui';
 import type { CardStatus } from '@/features/plan/cards';
 import { loadPlan, spendableNow } from '@/features/plan/service';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { formatCurrency, formatDate } from '@/lib/formatters';
 
+import { TotalCard } from './components/TotalCard';
 import { ACCOUNT_TYPE_ICONS, ACCOUNT_TYPE_LABELS } from './labels';
 import { listAccounts, type Account } from './service';
 
@@ -22,8 +23,6 @@ const cardSummary = ({ statement, dues }: CardStatus) => {
   if (!next) return 'Sin deuda';
   return `${statement ? 'Paga' : 'Llevas'} ${formatCurrency(next.amount / 100)} · vence ${formatDate(next.due)}`;
 };
-
-const sum = (accounts: Account[]) => accounts.reduce((total, { saldo }) => total + Math.round(saldo * 100), 0) / 100;
 
 export function AccountsScreen() {
   const router = useRouter();
@@ -55,17 +54,7 @@ export function AccountsScreen() {
 
       {data ? (
         <>
-          <Card hero>
-            <ThemedText type="small" themeColor="onHeroMuted">
-              Para usar (diario y efectivo)
-            </ThemedText>
-            <ThemedText type="amount" themeColor="onHero" numberOfLines={1} adjustsFontSizeToFit>
-              {formatCurrency(sum(accounts.filter(({ tipo }) => tipo === 'diaria' || tipo === 'efectivo')))}
-            </ThemedText>
-            <ThemedText type="small" themeColor="onHeroMuted">
-              Ahorro: {formatCurrency(sum(accounts.filter(({ tipo }) => tipo === 'ahorro')))}
-            </ThemedText>
-          </Card>
+          <TotalCard accounts={accounts} />
 
           <ListGroup>{active.map(renderAccount)}</ListGroup>
           {data.cards.length > 0 && data.limit !== null ? (

@@ -34,9 +34,11 @@ describe('buildAlerts', () => {
     expect(alert.body).toContain('Aparta $100.00 para pagos. Pasa $50.00 a tu ahorro.');
   });
 
-  it('avisa un día antes de un pago manual, pero no de uno automático (A-02)', () => {
+  it('avisa un día antes de un pago manual, y el mismo día de uno automático para confirmarlo (A-02, A-03)', () => {
     expect(summary({ schedules: [payment], dates: [on('2026-03-20')] })).toEqual(['2026-03-19 Mañana: Luz']);
-    expect(summary({ schedules: [{ ...payment, cobro_automatico: true }], dates: [on('2026-03-20')] })).toEqual([]);
+    expect(summary({ schedules: [{ ...payment, cobro_automatico: true }], dates: [on('2026-03-20')] })).toEqual([
+      '2026-03-20 Hoy: Luz',
+    ]);
   });
 
   it('en un pago variable pide el monto real en su fecha (A-03)', () => {
@@ -46,7 +48,8 @@ describe('buildAlerts', () => {
     ]);
     const [alert] = buildAlerts(
       { ...empty, schedules: [{ ...variable, cobro_automatico: true }], dates: [on('2026-03-20')] }, '2026-03-10');
-    expect(alert).toMatchObject({ date: '2026-03-20', screen: '/payments' });
+    expect(alert).toMatchObject({ date: '2026-03-20', screen: '/' });
+    expect(alert.body).toContain('monto real');
   });
 
   it('una deuda deja de avisar cuando se termina', () => {

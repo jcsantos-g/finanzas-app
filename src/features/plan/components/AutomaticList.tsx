@@ -5,7 +5,7 @@ import { ListGroup, ListItem } from '@/components/ui';
 import { formatCurrency, formatDate } from '@/lib/formatters';
 import type { Movimiento } from '@/types/database';
 
-/** Lo que la app registró sola esta semana, para corregirlo si cambió (I-02 y P-10). */
+/** Gastos sin anotar que la app cerró esta semana (V-02), para corregirlos. */
 export function AutomaticList({ movements }: { movements: Movimiento[] }) {
   const router = useRouter();
   if (movements.length === 0) return null;

@@ -39,6 +39,20 @@ export async function listAccounts(): Promise<Account[]> {
     .sort((a, b) => TYPE_ORDER.indexOf(a.tipo) - TYPE_ORDER.indexOf(b.tipo));
 }
 
+/** Totales en centavos. El ahorro cuenta como dinero propio (C-04); lo que se debe en tarjetas va aparte. */
+export function accountTotals(accounts: Account[]) {
+  const sum = (types: TipoCuenta[]) =>
+    accounts.filter(({ tipo }) => types.includes(tipo)).reduce((total, { saldo }) => total + toCents(saldo), 0);
+  const daily = sum(['diaria', 'efectivo']);
+  const savings = sum(['ahorro']);
+  return { total: daily + savings, daily, savings, owed: Math.max(0, -sum(['tarjeta'])) };
+}
+
+/** El usuario ya puso sus saldos: creó otra cuenta o guardó la que viene con la app, aunque sea en cero. */
+export const hasSetBalances = (accounts: Account[]) =>
+  accounts.length > 1 ||
+  accounts.some(({ saldo_inicial, creado_en, actualizado_en }) => saldo_inicial !== 0 || actualizado_en !== creado_en);
+
 export async function createAccount(input: {
   nombre: string;
   tipo: TipoCuenta;

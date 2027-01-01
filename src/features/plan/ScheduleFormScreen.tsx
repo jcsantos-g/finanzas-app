@@ -28,7 +28,7 @@ import {
   type Schedule,
   type ScheduleForm,
 } from './schedule';
-import { createSchedule, deleteSchedule, listSchedules, registerAutomatic, setScheduleActive, updateSchedule } from './service';
+import { createSchedule, deleteSchedule, listSchedules, setScheduleActive, updateSchedule } from './service';
 
 type Loaded = { schedule: Schedule | null; categories: Categoria[]; accounts: Account[] };
 
@@ -110,8 +110,6 @@ export function ScheduleFormScreen() {
     const input = buildScheduleInput(current, schedule, todayIso());
     if (schedule) await updateSchedule(schedule.id, input);
     else await createSchedule(input);
-    // Si la fecha es hoy, se registra de una vez. Si falla, se reintenta al volver a abrir la app.
-    if (input.cobro_automatico) await registerAutomatic().catch(() => 0);
   }
 
   return (
@@ -152,11 +150,7 @@ export function ScheduleFormScreen() {
           placeholder="DD/MM/AAAA"
         />
       )}
-      {isIncome ? (
-        <ThemedText type="small" themeColor="textSecondary">
-          Se registrará solo en cada fecha. Podrás corregirlo si cambia.
-        </ThemedText>
-      ) : (
+      {isIncome ? null : (
         <OptionSelector
           label="¿Cómo se paga?"
           options={[
@@ -167,6 +161,9 @@ export function ScheduleFormScreen() {
           onChange={(value) => update({ automatic: value === 'si' })}
         />
       )}
+      <ThemedText type="small" themeColor="textSecondary">
+        {`En cada fecha la app te preguntará si ${isIncome ? 'lo recibiste' : form.automatic ? 'se cobró' : 'lo pagaste'}. Nada se registra sin que lo confirmes.`}
+      </ThemedText>
       {accounts.length > 1 ? (
         <OptionSelector
           label={isIncome ? '¿A qué cuenta llega?' : '¿De qué cuenta sale?'}

@@ -37,7 +37,7 @@ Si no alcanza para completar lo apartado, la diferencia se muestra como **faltan
 - **C-01.** El usuario crea las cuentas que quiera, con su saldo inicial. Puede usar una sola.
 - **C-02.** Cada ingreso indica a qué cuenta llega y cada pago, de cuál sale.
 - **C-03.** Un traspaso entre cuentas propias no es gasto ni ingreso.
-- **C-04.** El dinero de las cuentas de ahorro aparece en el total, pero nunca como disponible para gastar.
+- **C-04.** El dinero de las cuentas de ahorro aparece en el total, pero nunca como disponible para gastar. Lo que se debe en tarjetas se muestra aparte y no se resta del total.
 - **C-05.** Una cuenta de ahorro puede estar a nombre de otra persona. Aportar a ella cuenta como ahorro, no como gasto.
 - **C-06.** Si una cuenta no tendrá suficiente para un pago, la app avisa aunque el total sí alcance.
 - **C-07.** Cada usuario usa una sola moneda, que elige en la configuración inicial.
@@ -45,7 +45,7 @@ Si no alcanza para completar lo apartado, la diferencia se muestra como **faltan
 ## 4. Ingresos
 
 - **I-01.** Un ingreso fijo tiene nombre, monto, cuenta y frecuencia: semanal, cada 14 días, días fijos del mes (por ejemplo, 15 y 30) o mensual.
-- **I-02.** Se registra solo en su fecha, con un aviso para corregirlo si cambió el monto, se atrasó o no llegó.
+- **I-02.** Al llegar su fecha queda **por confirmar**. No cambia el saldo hasta que el usuario toca "Recibido", con el mismo monto u otro, o lo omite. Al confirmarlo después, se registra con su fecha programada. Lo que se anota a mano con el botón "+" no se aprueba: se registra de inmediato.
 - **I-03.** Cuenta en su fecha exacta, aunque sea fin de semana o feriado.
 - **I-04.** Si el día no existe en el mes, se usa el último día de ese mes.
 - **I-05.** Los ingresos cercanos (menos de 7 días entre uno y otro) se agrupan y se reparten juntos. El usuario puede cambiar el grupo. Un pago solo se cubre con los ingresos del grupo que llegan antes de su fecha.
@@ -54,14 +54,14 @@ Si no alcanza para completar lo apartado, la diferencia se muestra como **faltan
 
 - **P-01.** Un pago tiene nombre, monto, categoría, cuenta, fecha y frecuencia. La frecuencia puede ser mensual o de otro tipo, como anual.
 - **P-02.** El monto es **fijo** o **variable**. Si es variable se usa un estimado y se pide el monto real al llegar la fecha; la diferencia se reajusta sola.
-- **P-03.** El cobro es **automático** (se registra solo en su fecha) o **manual** (se registra al tocar "Pagado").
-- **P-04.** Un pago manual que no se marca queda vencido y su dinero sigue apartado hasta que el usuario lo pague o lo omita.
+- **P-03.** El cobro es **automático** (lo cobra el banco o el servicio) o **manual** (lo paga el usuario). Los dos se registran solo al tocar "Pagado": el automático con su fecha programada y el manual con la fecha en que se marca.
+- **P-04.** Un pago que no se confirma queda pendiente (el manual, como vencido) y su dinero sigue apartado hasta que el usuario lo pague o lo omita.
 - **P-05.** Omitir un pago no crea un gasto: libera lo apartado y pasa a la siguiente fecha.
 - **P-06.** La siguiente fecha se calcula desde la fecha programada, no desde el día en que se pagó.
 - **P-07.** Cada fecha de un ingreso o pago se registra una sola vez, aunque se toque dos veces o se abra la app en dos teléfonos.
 - **P-08.** Una deuda guarda además cuánto falta. Al terminarse, deja de apartarse y ese dinero se libera en el plan.
 - **P-09.** Si se comparte un gasto con otra persona, cada quien registra solo su parte.
-- **P-10.** Si un pago automático es variable, se registra con el estimado y se avisa para corregirlo.
+- **P-10.** Si un pago es variable, al confirmarlo se pide el monto real.
 
 ## 6. Dinero para vivir y ahorro
 
@@ -146,19 +146,19 @@ En el ejemplo, un gasto extra de 250 el día 22 usaría los 220 de sobrante y, s
 
 Los programa el propio teléfono, a las 9 de la mañana y para los siguientes 45 días. Se actualizan cada vez que se usa la app y se activan o desactivan en Perfil.
 
-- **A-01.** Al registrarse un ingreso, con los traspasos sugeridos.
+- **A-01.** El día de un ingreso, para confirmarlo, con lo que toca apartar.
 - **A-02.** Un día antes de un pago manual o del vencimiento de una tarjeta.
-- **A-03.** Al llegar la fecha de un pago variable, para poner el monto real.
+- **A-03.** El día de un pago automático, para confirmarlo, o de uno variable, para poner el monto real.
 - **A-04.** Cuando un pago está en riesgo o una cuenta no tendrá suficiente.
 
 ## 11. Pantallas
 
 | Pantalla | Qué muestra y hace |
 |---|---|
-| **Inicio** (pestaña) | Cuánto se puede gastar hasta el próximo ingreso (para vivir restante + sobrante), apartado, colchón, próximos pagos y avisos |
+| **Inicio** (pestaña) | Total en las cuentas, primeros pasos, ingresos y pagos por confirmar y próximos pagos. El resumen del plan aparece solo cuando ya hay algo que apartar |
 | **Mi plan** (pestaña) | Qué se aparta de cada ingreso. Crear y ajustar ingresos, pagos, deudas, dinero para vivir y ahorro |
-| **Movimientos** (pestaña) | Gastos, ingresos y traspasos, con búsqueda y filtros |
-| **Cuentas** (pestaña) | Saldos, ahorro y tarjetas con su límite sugerido |
+| **Movimientos** (pestaña) | Lo que está por confirmar y los gastos, ingresos y traspasos registrados, con búsqueda y filtros |
+| **Cuentas** (pestaña) | Total, saldos, ahorro y tarjetas con su límite sugerido |
 | **Botón "+"** (siempre visible) | Registrar gasto, ingreso extra o traspaso |
 | **Configuración inicial** | Moneda, cuentas y saldos, ingresos, pagos y qué está ya pagado o apartado |
 | **Recibiste dinero** | Traspasos sugeridos, que se confirman con un toque |

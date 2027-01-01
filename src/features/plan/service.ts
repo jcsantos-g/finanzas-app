@@ -5,7 +5,7 @@ import type { Ahorro, Movimiento, ParaVivir, TipoMovimiento } from '@/types/data
 
 import { buildPlan, pendingClosings } from './allocation';
 import { buildPlanInput, buildTransfers, FUTURE_DAYS, HISTORY_DAYS, type LivingItem, type PlanMovement, type PlanRows } from './plan-data';
-import type { Schedule, ScheduleInput } from './schedule';
+import { isPending, recordDate, type Schedule, type ScheduleInput } from './schedule';
 
 export async function listSchedules(tipo: TipoMovimiento): Promise<Schedule[]> {
   const [schedules, debts] = await Promise.all([
@@ -21,6 +21,19 @@ export async function listSchedules(tipo: TipoMovimiento): Promise<Schedule[]> {
 
   const left = new Map(debts.data.map(({ programacion_id, restante }) => [programacion_id, Number(restante)]));
   return schedules.data.map((schedule) => ({ ...schedule, restante: left.get(schedule.id) ?? null }));
+}
+
+/** Ingresos y pagos por confirmar, del más antiguo al más reciente. */
+export async function listPending(): Promise<Schedule[]> {
+  const [incomes, payments] = await Promise.all([listSchedules('ingreso'), listSchedules('gasto')]);
+  return pendingOf([...incomes, ...payments]);
+}
+
+export function pendingOf(schedules: Schedule[]): Schedule[] {
+  const today = todayIso();
+  return schedules
+    .filter((schedule) => isPending(schedule, today))
+    .sort((a, b) => a.proxima_fecha.localeCompare(b.proxima_fecha));
 }
 
 export async function createSchedule({ restante, proxima_fecha, ...fields }: ScheduleInput): Promise<void> {
@@ -86,7 +99,7 @@ export async function paySchedule(schedule: Schedule, amount: number | null): Pr
     p_fecha_programada: schedule.proxima_fecha,
     p_accion: 'confirmar',
     p_monto: amount,
-    p_fecha_real: todayIso(),
+    p_fecha_real: recordDate(schedule, todayIso()),
   });
   if (error) throw error;
 }
@@ -119,13 +132,6 @@ export async function undoSchedule(before: Schedule): Promise<void> {
     .select('id')
     .single();
   if (error) throw error;
-}
-
-/** Registra los ingresos y pagos automáticos que ya llegaron. Devuelve cuántos. */
-export async function registerAutomatic(): Promise<number> {
-  const { data, error } = await supabase.rpc('registrar_automaticos', { p_hoy: todayIso() });
-  if (error) throw error;
-  return data;
 }
 
 /** Lo que la app registró sola en los últimos 7 días, para poder corregirlo. */
@@ -227,6 +233,8 @@ export async function loadPlan() {
     transfers: buildTransfers(rows, periods[0]),
     cards: input.cards,
     schedules: rows.schedules,
+    /** Falta confirmar un ingreso: el plan todavía no cuenta ese dinero. */
+    awaitsIncome: rows.schedules.some((schedule) => schedule.tipo === 'ingreso' && isPending(schedule, today)),
     dates: rows.dates,
     debts: rows.debts,
   };
@@ -252,11 +260,13 @@ export async function loadSpendingLimits() {
 export const spendableNow = ({ lines, leftover }: Plan['periods'][number]) =>
   lines.filter(({ kind, due }) => kind === 'vivir' && due === null).reduce((sum, { amount }) => sum + amount, leftover);
 
-/** Registra lo no anotado de los periodos terminados (V-02). Devuelve cuántos cerró. */
-async function closePeriods(): Promise<number> {
+/** Al abrir la app, registra lo no anotado de los periodos terminados (V-02). Devuelve cuántos cerró. */
+export async function closePeriods(): Promise<number> {
   if ((await listLiving()).length === 0) return 0;
   const today = todayIso();
   const rows = await loadRows(today);
+  // Sin confirmar un ingreso no se sabe dónde termina el periodo.
+  if (rows.schedules.some((schedule) => schedule.tipo === 'ingreso' && isPending(schedule, today))) return 0;
   const { input, living } = buildPlanInput(rows, today);
 
   let closed = 0;
@@ -279,12 +289,6 @@ async function closePeriods(): Promise<number> {
     }
   }
   return closed;
-}
-
-/** Pone los datos al día al abrir la app: primero lo automático y luego los periodos terminados. */
-export async function syncPlan(): Promise<number> {
-  const registered = await registerAutomatic();
-  return registered + (await closePeriods());
 }
 
 /** Traduce los errores de la base que el usuario puede resolver. */

@@ -22,8 +22,9 @@ type Props = {
 function statusLabel({ activo, cobro_automatico, proxima_fecha, restante }: Schedule, today: string): string {
   if (!activo) return restante === 0 ? 'Terminada' : 'Pausado';
   if (proxima_fecha > today) return formatDate(proxima_fecha);
-  if (cobro_automatico) return `Por registrar · ${formatDate(proxima_fecha)}`;
-  return proxima_fecha === today ? 'Hoy' : `Vencido · ${formatDate(proxima_fecha)}`;
+  if (proxima_fecha === today) return 'Hoy';
+  // Un ingreso o un cobro automático no vence: solo falta confirmarlo.
+  return `${cobro_automatico ? 'Por confirmar' : 'Vencido'} · ${formatDate(proxima_fecha)}`;
 }
 
 export function ScheduleCard({ schedule, today, disabled, onEdit, onPay, onSkip }: Props) {
@@ -31,13 +32,12 @@ export function ScheduleCard({ schedule, today, disabled, onEdit, onPay, onSkip 
   const [amount, setAmount] = useState<number | null>(schedule.monto_esperado);
 
   const isIncome = schedule.tipo === 'ingreso';
-  // Se puede adelantar un pago manual desde una semana antes.
-  const canResolve =
-    schedule.activo && !schedule.cobro_automatico && schedule.proxima_fecha <= addDays(today, 7);
+  // Se puede adelantar desde una semana antes: un sueldo que llega el viernes, por ejemplo.
+  const canResolve = schedule.activo && schedule.proxima_fecha <= addDays(today, 7);
   const details = [
     schedule.restante !== null && schedule.restante > 0 ? `Falta ${formatCurrency(schedule.restante)}` : null,
     schedule.monto_variable ? 'Monto estimado' : null,
-    schedule.cobro_automatico ? 'Se registra solo' : null,
+    schedule.cobro_automatico && !isIncome ? 'Se cobra solo' : null,
   ].filter(Boolean);
 
   return (
@@ -60,6 +60,9 @@ export function ScheduleCard({ schedule, today, disabled, onEdit, onPay, onSkip 
             disabled={disabled}
             onPress={() => (schedule.monto_variable ? setAskAmount(true) : onPay(null))}
           />
+          {schedule.monto_variable ? null : (
+            <Button label="Otro monto" variant="secondary" disabled={disabled} onPress={() => setAskAmount(true)} />
+          )}
           <Button label="Omitir" variant="secondary" disabled={disabled} onPress={onSkip} />
         </View>
       ) : null}

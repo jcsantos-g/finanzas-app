@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button, ConfirmModal, EmptyState, ErrorState, ListGroup, ListItem, LoadingState, ScreenContainer } from '@/components/ui';
+import { Button, Card, ConfirmModal, EmptyState, ErrorState, ListGroup, ListItem, LoadingState, ScreenContainer } from '@/components/ui';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { getErrorMessage } from '@/lib/errors';
 import { formatCurrency } from '@/lib/formatters';
@@ -47,6 +47,14 @@ export function PlanScreen() {
 
       {data ? (
         <>
+          {data.awaitsIncome ? (
+            <Card onPress={() => router.push('/')}>
+              <ThemedText type="smallBold">Tienes un ingreso por confirmar</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Tu plan no cuenta ese dinero todavía. Confírmalo en Inicio.
+              </ThemedText>
+            </Card>
+          ) : null}
           {data.periods.length === 0 ? (
             <EmptyState
               message="Agrega tus ingresos fijos y la app calculará cuánto apartar de cada uno."

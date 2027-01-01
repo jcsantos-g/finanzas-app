@@ -17,6 +17,9 @@ import {
 } from '@/components/ui';
 import { deleteTransfer, listAccounts, listTransfers } from '@/features/accounts/service';
 import { listCategories } from '@/features/categories/service';
+import { PendingList } from '@/features/plan/components/PendingList';
+import { useScheduleActions } from '@/features/plan/hooks';
+import { listPending } from '@/features/plan/service';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { addDays, todayIso } from '@/lib/dates';
 import { getErrorMessage } from '@/lib/errors';
@@ -45,16 +48,18 @@ export function TransactionsScreen() {
 
   const load = useCallback(async () => {
     const from = addDays(todayIso(), -WINDOW_DAYS * windows);
-    const [movements, transfers, expenses, incomes, accounts] = await Promise.all([
+    const [movements, transfers, expenses, incomes, accounts, pending] = await Promise.all([
       listTransactions({ desde: from }),
       listTransfers(from),
       listCategories('gasto'),
       listCategories('ingreso'),
       listAccounts(),
+      listPending(),
     ]);
-    return { from, rows: buildMovementRows({ movements, transfers, categories: [...expenses, ...incomes], accounts }) };
+    return { from, pending, rows: buildMovementRows({ movements, transfers, categories: [...expenses, ...incomes], accounts }) };
   }, [windows]);
   const { data, loading, error, reload } = useFocusLoad(load, 'No se pudieron cargar los movimientos.');
+  const actions = useScheduleActions(reload);
   const rows = filterMovementRows(data?.rows ?? [], filter, search);
 
   async function confirmDelete(row: MovementRow) {
@@ -72,6 +77,8 @@ export function TransactionsScreen() {
 
   return (
     <ScreenContainer scroll>
+      <PendingList schedules={data?.pending ?? []} actions={actions} />
+      {data && data.pending.length > 0 ? <ThemedText type="heading">Registrados</ThemedText> : null}
       <TextField label="Buscar" value={search} onChangeText={setSearch} placeholder="Ej. supermercado" />
       <OptionSelector label="Mostrar" options={FILTERS} value={filter} onChange={setFilter} />
       {actionError ? <ErrorState message={actionError} /> : null}

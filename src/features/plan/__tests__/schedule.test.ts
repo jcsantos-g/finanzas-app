@@ -1,4 +1,13 @@
-import { buildScheduleInput, describeFrequency, emptyForm, formFromSchedule, parseMonthDays, type Schedule } from '../schedule';
+import {
+  buildScheduleInput,
+  describeFrequency,
+  emptyForm,
+  formFromSchedule,
+  isPending,
+  parseMonthDays,
+  recordDate,
+  type Schedule,
+} from '../schedule';
 
 const today = '2026-03-16';
 
@@ -71,11 +80,6 @@ describe('buildScheduleInput', () => {
     expect(() => buildScheduleInput(form, null, today)).toThrow('anterior a hoy');
   });
 
-  it('no vuelve automático un pago con una fecha vencida', () => {
-    const form = { ...formFromSchedule(schedule), automatic: true };
-    expect(() => buildScheduleInput(form, schedule, today)).toThrow('vencida');
-  });
-
   it('exige nombre, monto, categoría y saldo de la deuda', () => {
     const valid = { ...newForm, monthDays: '5' };
     expect(() => buildScheduleInput({ ...valid, name: ' ' }, null, today)).toThrow('nombre');
@@ -84,8 +88,20 @@ describe('buildScheduleInput', () => {
     expect(() => buildScheduleInput({ ...valid, isDebt: true }, null, today)).toThrow('cuánto falta');
   });
 
-  it('los ingresos fijos siempre se registran solos (I-02)', () => {
-    expect(emptyForm('ingreso', 'cta-1', today).automatic).toBe(true);
+});
+
+describe('confirmación', () => {
+  it('pide confirmar desde su fecha y solo si está activo (I-02, P-03)', () => {
+    expect(isPending(schedule, today)).toBe(true);
+    expect(isPending({ ...schedule, proxima_fecha: today }, today)).toBe(true);
+    expect(isPending({ ...schedule, proxima_fecha: '2026-03-17' }, today)).toBe(false);
+    expect(isPending({ ...schedule, activo: false }, today)).toBe(false);
+  });
+
+  it('usa la fecha programada en ingresos y cobros automáticos, y hoy en los demás', () => {
+    expect(recordDate({ ...schedule, cobro_automatico: true }, today)).toBe('2026-03-05');
+    expect(recordDate({ cobro_automatico: true, proxima_fecha: '2026-03-20' }, today)).toBe(today);
+    expect(recordDate(schedule, today)).toBe(today);
   });
 });
 
