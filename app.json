@@ -2,12 +2,12 @@
   "expo": {
     "name": "Finanzas Personales",
     "slug": "finanzas-app",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "runtimeVersion": {
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/2e9f255f-69d5-4336-affb-869808b34998",
+      "url": "https://u.expo.dev/263fc8fb-f135-4a47-9e49-6b0bb3ef1d80",
       "requestHeaders": {
         "expo-channel-name": "preview"
       }
@@ -21,7 +21,7 @@
     },
     "android": {
       "package": "vonostar.finanzaspersonales.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#0B4F4A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -64,9 +64,9 @@
         }
       },
       "eas": {
-        "projectId": "2e9f255f-69d5-4336-affb-869808b34998"
+        "projectId": "263fc8fb-f135-4a47-9e49-6b0bb3ef1d80"
       }
     },
-    "owner": "vonostar"
+    "owner": "juancasts"
   }
 }
