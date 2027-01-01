@@ -29,14 +29,14 @@ Las migraciones de Supabase no se publican con esto: se aplican antes, aparte.
 
 ## Generar la APK en la computadora
 
-Requiere Java 17 y el SDK de Android (`ANDROID_HOME`). Aquí sí se usa el archivo `.env`.
+Requiere Java 17, el SDK de Android y la carpeta `.finanzas-firma` del usuario de Windows, que está **fuera del repositorio**: contiene la llave de firma, su clave y el script de compilación. Aquí sí se usa el archivo `.env`.
 
-```bash
-npx expo prebuild --platform android   # vuelve a crear la carpeta android
-cd android
-./gradlew assembleRelease
+```powershell
+npx expo prebuild --platform android
+powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\.finanzas-firma\compilar-apk.ps1"
 ```
 
-`prebuild` cambia los comandos `android` e `ios` de `package.json`: descarta ese cambio.
-
-Queda en `android/app/build/outputs/apk/release/app-release.apk`. Se instala encima de la anterior solo si se firma con la misma llave (`android/app/debug.keystore`).
+- `prebuild` vuelve a crear la carpeta `android` y cambia los comandos `android` e `ios` de `package.json`: descarta ese cambio.
+- La APK queda en `dist/finanzas-personales.apk` y se instala encima de la anterior.
+- **Guarda una copia de `.finanzas-firma` en un lugar seguro.** Sin esa llave no se puede actualizar la app instalada: habría que desinstalarla.
+- No uses la APK de `eas build` sobre esta: se firma con otra llave.
